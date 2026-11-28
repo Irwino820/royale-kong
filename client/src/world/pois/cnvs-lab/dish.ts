@@ -44,12 +44,12 @@ export function buildDish(M: LabMats, shell: Bins, near: Bins) {
     shell.lathe(M.dish, pr.reverse(), 48, place(), tint, true);
   };
   band(R * 0.8, R * 0.9, 0xd9d4c6, 0.03); band(R * 0.9, R * 0.995, 0xbfb9aa, 0.035); band(R * 0.08, R * 0.2, 0xd2cdc0, 0.03);
-  { const lip = new THREE.TorusGeometry(R - 0.32, 0.12, 6, 72); lip.rotateX(Math.PI / 2); lip.translate(0, (R - 0.32) * (R - 0.32) / (4 * f) + 0.04, 0); shell.add(M.graphite, lip, place(), 0xffffff, true); }
+  { const lip = new THREE.TorusGeometry(R - 0.32, 0.12, 5, 36); lip.rotateX(Math.PI / 2); lip.translate(0, (R - 0.32) * (R - 0.32) / (4 * f) + 0.04, 0); shell.add(M.graphite, lip, place(), 0xffffff, true); }
   // a THICK shell (toy-like): the back skin 0.3 m behind at the hub growing to 0.55 m at the rim
   const back = prof.map(([r, y]) => [r, y - 0.3 - 0.25 * (r / R)] as [number, number]);
   shell.lathe(M.white, back, 48, place(), 0xe8e6de);
   // rim ring (yellow) + radial ribs on the back + hub
-  const rim = new THREE.TorusGeometry(R + 0.1, 0.46, 12, 72); rim.rotateX(Math.PI / 2); rim.translate(0, depth - 0.25, 0);
+  const rim = new THREE.TorusGeometry(R + 0.1, 0.46, 8, 36); rim.rotateX(Math.PI / 2); rim.translate(0, depth - 0.25, 0);
   shell.add(M.yellow, rim, place(), 0xffffff, true);
   for (let k = 0; k < 12; k++) {
     const a = k * Math.PI / 6, dx = Math.cos(a), dz = Math.sin(a);

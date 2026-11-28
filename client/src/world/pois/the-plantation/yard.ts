@@ -227,7 +227,7 @@ export function buildWaterTower(b: Batch, glows: THREE.Vector3[]) {
   b.add(cyl(R - 0.05, R - 0.05, 0.2, 40), "wood", { m: M(0, ty + 0.1, 0), color: TIMBER_D });
   for (const t of [0.1, 0.32, 0.55, 0.78, 0.94]) {
     const rr = R * (1 + 0.04 * Math.sin(Math.PI * t)) + 0.03;
-    b.add(new THREE.TorusGeometry(rr, 0.045, 6, 64).rotateX(Math.PI / 2), "pmetal", { m: M(0, ty + t * H, 0), uv: "local", tile: 1, color: 0x3d3834 });
+    b.add(new THREE.TorusGeometry(rr, 0.045, 5, 36).rotateX(Math.PI / 2), "pmetal", { m: M(0, ty + t * H, 0), uv: "local", tile: 1, color: 0x3d3834 });
   }
   // round BANANA CO. badge on the tank, facing the camera road (local +Z rotated toward -X)
   {
@@ -243,7 +243,7 @@ export function buildWaterTower(b: Batch, glows: THREE.Vector3[]) {
   // close the underside of the overhang (else a sky-blue slit shows under the rim)
   const soffit = new THREE.RingGeometry(R - 0.1, R + 0.56, 48, 1); soffit.rotateX(Math.PI / 2);
   b.add(soffit, "wood", { m: M(0, cy + 0.1, 0), uv: "local", tile: 1.5, color: 0x5a3a26 });
-  b.add(new THREE.TorusGeometry(R + 0.53, 0.05, 5, 64).rotateX(Math.PI / 2), "pmetal", { m: M(0, cy + 0.12, 0), uv: "local", color: 0x8e2a22 });
+  b.add(new THREE.TorusGeometry(R + 0.53, 0.05, 5, 36).rotateX(Math.PI / 2), "pmetal", { m: M(0, cy + 0.12, 0), uv: "local", color: 0x8e2a22 });
   b.add(cyl(0.05, 0.1, 0.6, 8), "pmetal", { m: M(0, cy + 2.35, 0), color: 0x3a3632 });
   b.add(sph(0.12, 10, 8), "gloss", { m: M(0, cy + 2.7, 0), color: 0xe0b52a });
   // pipe down from the tank to the ground + valve

@@ -374,7 +374,7 @@ function buildCargoBay(M: BayMats) {
     fuse(z, a, pp, SKIN);
     fuse(z + 0.01, a, q1, SKIN); fuse(z - 0.01, a, q2, SKIN); const dz = q1.clone().sub(q2);
     fuse(z, a + 0.01, q1, SKIN); fuse(z, a - 0.01, q2, SKIN); nn.copy(dz.cross(q1.sub(q2)).normalize()); if (nn.x * s > 0) nn.negate();   // into the cabin
-    const ring = new THREE.TorusGeometry(0.23, 0.036, 8, 28); ring.scale(1, 1, 0.7); place(ring, pp.clone().addScaledVector(nn, 0.03), nn, new THREE.Vector3(0, 0, 1)); frames.push(ring);
+    const ring = new THREE.TorusGeometry(0.23, 0.036, 6, 16); ring.scale(1, 1, 0.7); place(ring, pp.clone().addScaledVector(nn, 0.03), nn, new THREE.Vector3(0, 0, 1)); frames.push(ring);
     const gl = new THREE.CircleGeometry(0.215, 24); place(gl, pp.clone().addScaledVector(nn, 0.004), nn, new THREE.Vector3(0, 0, 1)); glass.push(gl);
   }
   // ---- overhead: spine beam + two pipes + clamps, lamps
@@ -659,7 +659,7 @@ function buildEngine(cowlM: THREE.Material, nacM: THREE.Material, darkM: THREE.M
   const disc = new THREE.Mesh(new THREE.CircleGeometry(PROP_R + 0.03, 64), discM); disc.renderOrder = 9.5;
   prop.add(bladeMesh, disc);
   // brown cowling lip ring (reads from behind as the outline of the cowl mouth around the prop disc)
-  const lip = new THREE.TorusGeometry(0.97, 0.075, 10, 56); lip.translate(0, 0, 0.07);
+  const lip = new THREE.TorusGeometry(0.97, 0.075, 8, 28); lip.translate(0, 0, 0.07);
   const lipMesh = new THREE.Mesh(lip, darkM); lipMesh.castShadow = true;
   eng.add(cowlMesh, nacMesh, darkMesh, sootMesh, spinMesh, prop, lipMesh);
   eng.position.set(s * ENG_X, ENG_Y, ENG_Z);
@@ -682,7 +682,7 @@ function buildDetails(metalM: THREE.Material, darkM: THREE.Material, redM: THREE
     const R = 0.62, rr = 0.225, th = Math.asin(rr / R);
     const cap = new THREE.SphereGeometry(R, 20, 4, 0, TAU, 0, th);
     cap.translate(0, -R * Math.cos(th) + 0.004, 0); place(cap, p, n); glass.push(cap);
-    const ring = new THREE.TorusGeometry(0.255, 0.038, 8, 28); ring.scale(1, 1, 0.55); ring.rotateX(Math.PI / 2);
+    const ring = new THREE.TorusGeometry(0.255, 0.038, 6, 16); ring.scale(1, 1, 0.55); ring.rotateX(Math.PI / 2);
     place(ring, p.clone().addScaledVector(n, 0.008), n); frames.push(ring);
   }
   // beacons (top + belly), nav lights, tail light

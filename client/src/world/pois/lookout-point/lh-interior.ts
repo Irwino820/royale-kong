@@ -55,7 +55,7 @@ export function lighthouseInterior(b: Batch, n: Batch, glows: Array<{ p: THREE.V
     const ig = h < 0.5 ? L.LH.doorW / 2 / r0 + 0.04 : 0;
     const g = lathe([[r0, 0], [r1, 1.05]], { a0: h < 0.5 ? L.LH.doorA + ig : 0, a1: h < 0.5 ? L.LH.doorA + Math.PI * 2 - ig : Math.PI * 2, segs: 48, inner: true, tile: 1.2 });
     b.add(g, "wood", { m: at(0, h, 0), uv: "keep", color: DADO });
-    const rail = new THREE.TorusGeometry(r1 - 0.02, 0.035, 4, 48); rail.rotateX(Math.PI / 2);
+    const rail = new THREE.TorusGeometry(r1 - 0.02, 0.035, 4, 28); rail.rotateX(Math.PI / 2);
     n.add(rail, "wood", { m: at(0, h + 1.08, 0), uv: "local", color: 0x5a2018 });
   }
   // ---- props at their boxes

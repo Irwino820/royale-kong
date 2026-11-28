@@ -480,7 +480,7 @@ function addTower(B: Bins, rnd: () => number) {
   for (const x of xs) for (const z of zs) post(B.wood, V(x, top, z), apex, 0.1, BEAM);
   post(B.wood, V(xs[0], top, zs[0]), V(xs[0], top + 0.1, zs[1]), 0.12, BEAM); post(B.wood, V(xs[1], top, zs[0]), V(xs[1], top + 0.1, zs[1]), 0.12, BEAM);
   const wheel = M(apex.x, apex.y - 0.5, apex.z + 0.1, Math.PI / 2);
-  B.metal.add(new THREE.TorusGeometry(1.7, 0.12, 8, 36), wheel, col("#c0462c"));
+  B.metal.add(new THREE.TorusGeometry(1.7, 0.12, 6, 24), wheel, col("#c0462c"));
   for (let i = 0; i < 6; i++) B.metal.box(0.08, 3.3, 0.08, wheel.clone().multiply(M(0, 0, 0, 0, 0, i * Math.PI / 6)), col("#4a3e34"));
   B.metal.add(cylGeo(0.12, 0.12, 0.4, 10), wheel.clone().multiply(M(0, 0, 0, 0, Math.PI / 2, 0)), col(IRON));
   const hookZ = apex.z + 1.8;

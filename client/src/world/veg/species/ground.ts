@@ -310,7 +310,7 @@ export function buildLog(variant: number): Species {
       const d = fr.s.clone().multiplyScalar(Math.cos(ang)).addScaledVector(fr.n, Math.sin(ang)).addScaledVector(fr.t, (rs() - 0.5) * 0.6).normalize();
       const len = R * (0.3 + rs() * 0.35), r0 = R * (0.2 + rs() * 0.08);
       const a = fr.p.clone().addScaledVector(d, R * 0.7), b = fr.p.clone().addScaledVector(d, R * 0.95 + len);
-      return tube(curveFrames([a, a.clone().lerp(b, 0.5), b], 3), { radial: 6, radius: (t) => r0 * (1 - 0.45 * t), v: (_t, dd) => dd / 1.6, uRepeat: 1, color: () => [0.8, 0.8, 0.8], capTop: true });
+      return tube(curveFrames([a, a.clone().lerp(b, 0.5), b], 2), { radial: 5, radius: (t) => r0 * (1 - 0.45 * t), v: (_t, dd) => dd / 1.6, uRepeat: 1, color: () => [0.8, 0.8, 0.8], capTop: true });
     }));
   };
   // moss blanket: a cushion over the top of the log — solid to ~±55°, its ragged edge and drips hanging down the sides
@@ -342,13 +342,13 @@ export function buildLog(variant: number): Species {
     return finalize(g, { color: (_i, p) => { const a = 0.8 + 0.25 * smooth(R * 0.3, R * 1.6, p.y); return [a, a, a]; } });
   };
   const parts = [
-    { name: "bark", mats: m.log, lod0: mergeAll([body(12, 14), stubs()]), lod1: body(7, 3) },
+    { name: "bark", mats: m.log, lod0: mergeAll([body(10, 8), stubs()]), lod1: body(7, 3) },
     // (logs block bullets, so they are drawn at every distance a player can be seen: the cheap LOD1
     // keeps a coarse moss cap and draws to 900 m — a 60 m cut made them vanish in view and turned them into
     // invisible bullet walls)
     // (LOD1 is the bark alone — its vertex colours carry the moss cap; 2 draws less per log variant)
-    { name: "end", mats: m.logEnd, lod0: ends(12), lod1: new THREE.BufferGeometry(), shadow: false },
-    { name: "moss", mats: m.moss, lod0: moss(12, 14), lod1: moss(4, 3), shadow: false },
+    { name: "end", mats: m.logEnd, lod0: ends(10), lod1: new THREE.BufferGeometry(), shadow: false },
+    { name: "moss", mats: m.moss, lod0: moss(8, 8), lod1: moss(4, 3), shadow: false },
   ];
   const box = new THREE.Box3(); parts[0].lod0.computeBoundingBox(); box.union(parts[0].lod0.boundingBox!);
   return {
@@ -378,14 +378,14 @@ export function buildLitter(variant: number): Species {
   if (v === 0 || v === 2) {
     const spec = v === 0 ? [[0, 0, 0.19], [0.36, 0.12, 0.17], [-0.12, 0.38, 0.18]].slice(0, 2 + Math.floor(rnd() * 2)) : [[0.3, 0.05, 0.18]];
     const nuts = (w: number, h: number) => mergeAll(spec.map(([x, z, r]) => nut(x, z, r, (rnd() - 0.5) * 0.4, w, h)));
-    const gs: THREE.BufferGeometry[] = [nuts(14, 10)];
+    const gs: THREE.BufferGeometry[] = [nuts(8, 6)];
     if (v === 2) {
       // a split husk half: an open bowl lying on its side
-      const h = new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
+      const h = new THREE.SphereGeometry(0.2, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.55);
       h.scale(0.95, 1.1, 0.95); h.rotateX(Math.PI * 0.62); h.translate(-0.12, 0.1, -0.05);
       gs.push(finalize(h, { color: [0.85, 0.8, 0.72] }));
     }
-    parts.push({ name: "nut", mats: m.nut, lod0: mergeAll(gs), lod1: nuts(8, 5) });
+    parts.push({ name: "nut", mats: m.nut, lod0: mergeAll(gs), lod1: nuts(6, 4) });
   } else {
     // dry frond: a ribbon along a low arched rachis, nearly flat (leaflets splayed on the sand), tip curling up
     const L = 3.2 + rnd() * 0.8, pts: THREE.Vector3[] = [];

@@ -230,7 +230,7 @@ export function buildPortal(ctx: WorldCtx, mats: TempleMats, root: THREE.Group) 
   // the medallion: carved disc + ring + two scroll blocks, below the head's sight line
   const my = sill + dh + 1.85;
   { const disc = new THREE.CylinderGeometry(1.55, 1.55, 0.4, 32); disc.rotateX(Math.PI / 2); place(disc, 0, my, zf + 0.2); boxUVs(disc, 3.2); tint(disc, "#efe6d2"); friezes.push(disc);
-    const ring = place(new THREE.TorusGeometry(1.62, 0.2, 8, 36), 0, my, zf + 0.37); boxUVs(ring, 4.2); tint(ring, "#e6dfd0"); stone.push(ring);
+    const ring = place(new THREE.TorusGeometry(1.62, 0.2, 6, 24), 0, my, zf + 0.37); boxUVs(ring, 4.2); tint(ring, "#e6dfd0"); stone.push(ring);
     for (const sx of [-1, 1]) { const g = block(1.2, 1.3, 0.35, sx * 2.35, my - 0.25, zf + 0.17, 0, { bevel: 0.06, uvScale: 1 }); boxUVs(g, 1.6); friezes.push(g); } }
   // cornice parapet on the balcony's front edge (collides)
   for (let k = 0; k < 8; k++) S(hw * 2 / 8 * 0.96, 0.6, 1.0, -hw + (k + 0.5) * hw * 2 / 8, PORTAL.top + 0.3, zf + 0.3, rnd() < 0.5 ? "#f0e8d8" : "#d9d2c2");
@@ -346,7 +346,7 @@ export function buildIdol(ctx: WorldCtx, mats: TempleMats, root: THREE.Group) {
   const x = T.pyr.cx, y = T.door.sill, z = T.door.z - 1.5;
   const stone: Geo[] = [block(1.5, 1.05, 1.3, x, y + 0.525, z, 0, { bevel: 0.07, uvScale: 4.2, tint: "#e8dfcc" })];
   const fr = block(1.3, 0.42, 0.06, x, y + 0.55, z + 0.66, 0, { bevel: 0.02, uvScale: 1 }); boxUVs(fr, 1.2);
-  const gold: Geo[] = [drum(0.62, 0.16, x, y + 1.05, z, 24), drum(0.46, 0.22, x, y + 1.21, z, 24), drum(0.3, 0.2, x, y + 1.43, z, 20), place(new THREE.TorusGeometry(0.5, 0.06, 8, 28), x, y + 1.24, z, 0, 1, Math.PI / 2)];
+  const gold: Geo[] = [drum(0.62, 0.16, x, y + 1.05, z, 24), drum(0.46, 0.22, x, y + 1.21, z, 24), drum(0.3, 0.2, x, y + 1.43, z, 20), place(new THREE.TorusGeometry(0.5, 0.06, 6, 18), x, y + 1.24, z, 0, 1, Math.PI / 2)];
   const ban = crescentBanana(2.3, 0.42, x, y + 1.6, z, 1.45);
   gold.push(ban.clone());
   root.add(staticMesh(merge(stone), mats.stone, "temple-idol-plinth")!, staticMesh(fr, mats.frieze, "temple-idol-glyph")!);
@@ -400,7 +400,7 @@ export async function buildVault(ctx: WorldCtx, mats: TempleMats, parent: THREE.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) goldG.push(block(0.26, CH + 0.12, 0.26, cx + sx * (CW / 2), chy + CH / 2, gz + sz * (CD / 2), 0, { bevel: 0.05, uvScale: 1, tint: "#e0a622" }));
   for (const sx of [-1, 1]) { goldG.push(block(0.62, 0.42, 0.06, cx + sx * CW * 0.17, chy + CH * 0.42, gz + CD / 2 + 0.03, 0, { bevel: 0.03, uvScale: 1, tint: "#c68a14" })); goldG.push(block(0.2, 0.26, 0.1, cx + sx * CW * 0.17, chy + CH * 0.38, gz + CD / 2 + 0.07, 0, { bevel: 0.03, uvScale: 1, tint: "#a87412" }));
     goldG.push(block(0.72, 0.5, 0.05, cx + sx * CW * 0.34 + sx * 0.5, chy + CH * 0.36, gz + CD / 2 + 0.02, 0, { bevel: 0.03, uvScale: 1, tint: "#f0b830" })); }
-  goldG.push(place(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 24), cx, chy + CH * 0.5, gz + CD / 2 + 0.05, 0, 1, Math.PI / 2), place(new THREE.TorusGeometry(0.34, 0.05, 8, 24), cx, chy + CH * 0.5, gz + CD / 2 + 0.09, 0, 1, 0), place(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 16), cx, chy + CH * 0.5, gz + CD / 2 + 0.12, 0, 1, Math.PI / 2));
+  goldG.push(place(new THREE.CylinderGeometry(0.34, 0.34, 0.08, 24), cx, chy + CH * 0.5, gz + CD / 2 + 0.05, 0, 1, Math.PI / 2), place(new THREE.TorusGeometry(0.34, 0.05, 6, 18), cx, chy + CH * 0.5, gz + CD / 2 + 0.09, 0, 1, 0), place(new THREE.CylinderGeometry(0.16, 0.2, 0.08, 16), cx, chy + CH * 0.5, gz + CD / 2 + 0.12, 0, 1, Math.PI / 2));
   for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) goldG.push(place(new THREE.SphereGeometry(0.035, 6, 4), cx + sx * (CW / 2 - 0.06), chy + 0.12 + i * 0.14, gz + CD / 2 + 0.1, 0, 1, 0));
   for (const [fx, fz] of [[-1.25, -0.72], [1.25, -0.72], [-1.25, 0.72], [1.25, 0.72]]) goldG.push(drum(0.16, 0.18, cx + fx, chy - 0.08, gz + fz, 10));
   { const bn = crescentBanana(3.7, 0.62, 0, 0, 0, 1.3); bn.translate(cx, chy + CH + 0.02, gz); goldG.push(bn); }

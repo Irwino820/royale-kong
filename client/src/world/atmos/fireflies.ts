@@ -4,8 +4,8 @@
 import * as THREE from "three";
 import type { Terrain } from "../../../../shared/world/terrain";
 
-const N = 700;
-const BOX = 90;
+const N = 200;
+const BOX = 110;
 
 const VERT = /* glsl */ `
 attribute float aSeed;

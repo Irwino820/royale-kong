@@ -871,7 +871,7 @@ function dressing(tall: boolean): THREE.Group {
   { const p = face.geometry.attributes.position as THREE.BufferAttribute, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / (2 * R) + 0.5; uv[i * 2 + 1] = -p.getZ(i) / (2 * R) + 0.5; } face.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); }
   sh.add(face);
   const sb = new PartBuilder();
-  sb.add(new THREE.TorusGeometry(R, 0.024, 12, 64), "#868d95", "metal", tf([0, 0.006, 0], [Math.PI / 2, 0, 0]));
+  sb.add(new THREE.TorusGeometry(R, 0.024, 8, 28), "#868d95", "metal", tf([0, 0.006, 0], [Math.PI / 2, 0, 0]));
   sb.add(ringGeo(R + 0.012, R - 0.03, 0.032, 0.006, 64), "#666c73", "metal", tf([0, -0.004, 0]));
   for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; sb.add(new THREE.SphereGeometry(0.012, 10, 8), "#4a4f55", "metal", tf([Math.cos(a) * R, 0.026, Math.sin(a) * R])); }
   sb.add(filletCyl(R * 0.98, 0.02, 0.004, 48), "#3a2414", "matte", tf([0, -0.012, 0]));

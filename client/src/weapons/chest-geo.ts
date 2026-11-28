@@ -459,7 +459,7 @@ export function buildCrate(shape: CrateShape, tint: Tint, style: CrateStyle): Cr
       // (the rope must not enter the side of a solid cube): each lug is a chunky rounded-square RING whose
       // hole the rope passes through (axis along the rope), on a small mounting plate screwed to the boards
       for (const sz of [1, -1]) {
-        const ring = new THREE.TorusGeometry(RR + 0.021, 0.017, 10, 20);
+        const ring = new THREE.TorusGeometry(RR + 0.021, 0.017, 6, 14);
         const ax = dirOut(sz), q = new THREE.Quaternion().setFromUnitVectors(Z, ax);
         const m = new THREE.Matrix4().compose(new THREE.Vector3(xo, ey, sz * ez), q, new THREE.Vector3(1, 1, 1));
         body.add(ring, m, trim, uvBox(bandReg, sz + 9));
@@ -488,7 +488,7 @@ export function buildCrate(shape: CrateShape, tint: Tint, style: CrateStyle): Cr
     mg.setAttribute("uv", new THREE.BufferAttribute(a, 2));
     const my = yB0 + hBody * 0.44, mx = w * 0.14;
     body.add(mg, T(mx, my, d / 2 + 0.012, Math.PI / 2, 0, 0), "#ffffff", (g) => g, true);
-    body.add(new THREE.TorusGeometry(mr, 0.018, 8, 44), T(mx, my, d / 2 + 0.02), "#f6cc1e", uvBox(REG.band, 6));
+    body.add(new THREE.TorusGeometry(mr, 0.018, 6, 24), T(mx, my, d / 2 + 0.02), "#f6cc1e", uvBox(REG.band, 6));
   }
   // ---- tall crate (loot-03): a frame of CRISP chamfered square bars on all 12 edges + chunky bevelled cube blocks on the
   // 8 corners (not thin inflated tubing); legendary: gold studs on every
@@ -535,7 +535,7 @@ export function buildCrate(shape: CrateShape, tint: Tint, style: CrateStyle): Cr
       const boss = new THREE.CylinderGeometry(mr * 0.94, mr, 0.036, 48, 1);
       { const p = boss.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { const rr = Math.hypot(p.getX(i), p.getZ(i)) / mr; p.setY(i, p.getY(i) + 0.012 * (1 - rr * rr)); } boss.computeVertexNormals(); }
       body.add(boss, T(w / 2 + 0.018, my, 0, 0, 0, -Math.PI / 2), tint.band, uvBox(REG.gold, 5));
-      body.add(new THREE.TorusGeometry(mr, 0.028, 14, 56), T(w / 2 + 0.036, my, 0, 0, Math.PI / 2, 0), tint.band, uvBox(REG.gold, 4));
+      body.add(new THREE.TorusGeometry(mr, 0.028, 8, 24), T(w / 2 + 0.036, my, 0, 0, Math.PI / 2, 0), tint.band, uvBox(REG.gold, 4));
       // the bunch: three fat bananas fanned from a shared stem (upper left) — in the face plane (+X out)
       for (let k = 0; k < 3; k++) {
         const bg = bananaGeometry({ length: 0.2, radius: 0.028, bend: 1.0, facets: 5, round: 0.35, along: 20, radial: 16, squash: 0.7 });

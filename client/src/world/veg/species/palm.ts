@@ -282,7 +282,7 @@ export function buildPalm(o: PalmOpts): Species {
   const parts: Species["parts"] = [
     // (15 sides, no saw-teeth under 1 m — the 5 root knuckles land on whole facets; nuts 12 × 8)
     { name: "bark", mats: barkM, lod0: trunkGeo(Math.round(h * 3.4), 15, warm), lod1: mergeAll([trunkGeo(14, 9, false), bootGeo(0), cocoGeo(6, 3)]) },   // (14 × 9: a hexagonal, chorded LOD1 trunk misses the bullet boxes)
-    { name: "coco", mats: cocoM, lod0: mergeAll([bootGeo(1), cocoGeo(12, 8)]), lod1: new THREE.BufferGeometry(), shadow: false },
+    { name: "coco", mats: cocoM, lod0: mergeAll([bootGeo(0), cocoGeo(8, 6)]), lod1: new THREE.BufferGeometry(), shadow: false },
     { name: "frond", mats: warm ? m.frondWarm : m.frond, lod0: crownGeo(10, 3, 3), lod1: crownGeo(5, 2, 0) },
   ];
   const box = new THREE.Box3();

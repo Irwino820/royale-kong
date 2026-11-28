@@ -136,7 +136,7 @@ function lighthouse(b: Batch, bNear: Batch, glows: Glow[], bIn?: Batch) {
   // railing: posts + 3 rings
   const rr = L.LH.deckR - 0.14, np = 36;
   for (let k = 0; k < np; k++) { const a = (k / np) * Math.PI * 2; b.add(rbox(0.08, 1.15, 0.08, 0.02), "gloss", { m: lhAt(a, rr, T + 0.575), color: RED }); }
-  for (const [hh, t] of [[1.15, 0.06], [0.62, 0.035], [0.14, 0.035]] as Array<[number, number]>) { const tg = new THREE.TorusGeometry(rr, t, 6, 96); tg.rotateX(Math.PI / 2); b.add(tg, "gloss", { m: at(0, T + hh, 0), uv: "local", color: RED }); }
+  for (const [hh, t] of [[1.15, 0.06], [0.62, 0.035], [0.14, 0.035]] as Array<[number, number]>) { const tg = new THREE.TorusGeometry(rr, t, 5, 36); tg.rotateX(Math.PI / 2); b.add(tg, "gloss", { m: at(0, T + hh, 0), uv: "local", color: RED }); }
   // lantern room: low wall with door gap, glazing, mullions, rails, top ring, door frame
   const R = L.LH.roomR, gd = 1.0 / R + 0.05, ga = L.LH.galleryDoorA;
   const low: Array<[number, number]> = [[R, 0], [R, L.LH.roomWall - 0.08], [R + 0.08, L.LH.roomWall]];
@@ -147,7 +147,7 @@ function lighthouse(b: Batch, bNear: Batch, glows: Glow[], bIn?: Batch) {
   const nm = 12;
   for (let k = 0; k < nm; k++) { const a = ga + gd + (k / nm) * (Math.PI * 2 - 2 * gd); b.add(rbox(0.1, L.LH.glassH, 0.13, 0.02), "gloss", { m: lhAt(a, R - 0.02, gy + L.LH.glassH / 2), color: DKRED }); }
   for (const s of [-1, 1]) b.add(rbox(0.14, L.LH.glassH + L.LH.roomWall, 0.16, 0.03), "gloss", { m: lhAt(ga + s * gd, R - 0.02, T + (L.LH.glassH + L.LH.roomWall) / 2), color: DKRED });
-  for (const hh of [0, L.LH.glassH * 0.52, L.LH.glassH]) { const tg = new THREE.TorusGeometry(R - 0.02, 0.05, 5, 72, Math.PI * 2 - 2 * gd); tg.rotateX(Math.PI / 2); b.add(tg, "gloss", { m: M(x, y + gy + hh, z, 0, -(ga + gd), 0), uv: "local", color: DKRED }); }
+  for (const hh of [0, L.LH.glassH * 0.52, L.LH.glassH]) { const tg = new THREE.TorusGeometry(R - 0.02, 0.05, 4, 36, Math.PI * 2 - 2 * gd); tg.rotateX(Math.PI / 2); b.add(tg, "gloss", { m: M(x, y + gy + hh, z, 0, -(ga + gd), 0), uv: "local", color: DKRED }); }
   b.add(box(2.1, 0.18, 0.2), "gloss", { m: lhAt(ga, R, T + 2.6), color: DKRED });
   const ring: Array<[number, number]> = [[R - 0.05, 0], [R + 0.25, 0.05], [R + 0.3, 0.2], [R + 0.25, L.LH.ringH], [R - 0.05, L.LH.ringH]];
   b.add(lathe(ring, { segs: 64, tile: 2 }), "gloss", { m: at(0, gy + L.LH.glassH, 0), uv: "keep", color: RED });
@@ -178,7 +178,7 @@ function lighthouse(b: Batch, bNear: Batch, glows: Glow[], bIn?: Batch) {
   const lensProf: Array<[number, number]> = [];
   for (let k = 0; k <= 12; k++) { const t = k / 12 - 0.5; lensProf.push([1.12 * Math.cos(t * 1.55), t * 2.2]); }
   b.add(lathe(lensProf, { segs: 24, tile: 1 }), lens, { m: at(0, ly, 0), uv: "keep", shadow: false });
-  for (let k = -5; k <= 5; k++) { if (k === 0) continue; const tt = k / 12, rr = 1.14 * Math.cos(tt * 1.55); const tg = new THREE.TorusGeometry(rr, 0.022, 4, 40); tg.rotateX(Math.PI / 2); b.add(tg, "chrome", { m: at(0, ly + tt * 2.2, 0), uv: "local", color: 0xe0b860 }); }
+  for (let k = -5; k <= 5; k++) { if (k === 0) continue; const tt = k / 12, rr = 1.14 * Math.cos(tt * 1.55); const tg = new THREE.TorusGeometry(rr, 0.022, 4, 24); tg.rotateX(Math.PI / 2); b.add(tg, "chrome", { m: at(0, ly + tt * 2.2, 0), uv: "local", color: 0xe0b860 }); }
   for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; b.add(box(0.045, 2.2, 0.045), "chrome", { m: at(Math.cos(a) * 1.13, ly, Math.sin(a) * 1.13), color: 0xb8964c }); }
   for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + Math.PI / 4; for (const rr of [0.18, 0.34]) { const tg = new THREE.TorusGeometry(rr, 0.025, 4, 20); b.add(tg, "chrome", { m: mul(at(Math.cos(a) * 1.16, ly, Math.sin(a) * 1.16), M(0, 0, 0, 0, Math.PI / 2 - a, 0)), uv: "local", color: 0xe8c878 }); } }
   b.add(cyl(1.18, 1.18, 0.12, 32), "chrome", { m: at(0, ly - 1.12, 0), color: 0xb8964c });

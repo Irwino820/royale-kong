@@ -113,8 +113,8 @@ export function buildBanana(variant: number): Species {
     const rb = mulberry32(5100 + variant);
     const sa = top.clone().add(new THREE.Vector3(0.05, -0.1, 0.03)), sb = top.clone().add(new THREE.Vector3(0.36, 0.02, 0.12));
     const sc = top.clone().add(new THREE.Vector3(0.5, -0.3, 0.17)), sd = top.clone().add(new THREE.Vector3(0.52, -1.25, 0.18));
-    const stalk = curveFrames([sa, sb, sc, sd], 12);
-    gs.push(tube(stalk, { radial: 6, radius: (u) => 0.05 * (1 - 0.35 * u), color: () => [0.4, 0.46, 0.2] }));
+    const stalk = curveFrames([sa, sb, sc, sd], 9);
+    gs.push(tube(stalk, { radial: 5, radius: (u) => 0.05 * (1 - 0.35 * u), color: () => [0.4, 0.46, 0.2] }));
     // the fruit section: from 0.3 m below the arch down 0.75 m
     const f0 = sc.clone().add(new THREE.Vector3(0, -0.12, 0)), f1 = sc.clone().add(new THREE.Vector3(0.015, -0.82, 0.005));
     const up = new THREE.Vector3(0, 1, 0);
@@ -135,7 +135,7 @@ export function buildBanana(variant: number): Species {
         const p3 = p2.clone().addScaledVector(out, L * 0.02).addScaledVector(up, L * 0.4);
         const tone = 0.93 + 0.12 * rb();
         gs.push(tube(curveFrames([p0, p1, p2, p3], segs), {
-          radial, radius: (u) => (u < 0.1 ? 0.016 + u * 0.24 : 0.04 * (1 - 0.62 * Math.pow(Math.max(0, u - 0.5) / 0.5, 1.7))) * (1 + 0.06 * (rb() - 0.5)),
+          radial, radius: (u) => (u < 0.1 ? 0.017 + u * 0.25 : 0.042 * (1 - 0.62 * Math.pow(Math.max(0, u - 0.5) / 0.5, 1.7))) * (1 + 0.06 * (rb() - 0.5)),
           color: (u, ang) => {
             if (u > 0.95) return [0.14, 0.08, 0.02];
             // contact AO toward the stalk and on the finger's underside
@@ -148,7 +148,7 @@ export function buildBanana(variant: number): Species {
       }
     }
     // bare stalk below the fruit + the purple bud with a pale bract
-    const bud = new THREE.ConeGeometry(0.075, 0.26, 7, 1);
+    const bud = new THREE.ConeGeometry(0.075, 0.26, 6, 1);
     bud.rotateX(Math.PI); bud.translate(sd.x, sd.y - 0.1, sd.z);
     gs.push(finalize(bud, { color: [0.3, 0.07, 0.15] }));
     return mergeAll(gs);
@@ -159,7 +159,7 @@ export function buildBanana(variant: number): Species {
     { name: "stem", mats: m.bananaStem, shadow: false, lod0: mergeAll([stem(10, 5), petioles(7)]) /* round petioles, not square */, lod1: withBunch ? mergeAll([stem(5, 2), bunch(3, 6, 3, 1)]) : stem(5, 2) },
     { name: "leaf", mats: leafM, lod0: leaves(9, 3), lod1: leaves(4, 1) },
   ];
-  if (withBunch) parts.push({ name: "bunch", mats: m.bunch, lod0: bunch(7, 12, 5, 3), lod1: new THREE.BufferGeometry(), shadow: false });   // ~74 fingers ≈ 2.8 k tris
+  if (withBunch) parts.push({ name: "bunch", mats: m.bunch, lod0: bunch(6, 10, 4, 3), lod1: new THREE.BufferGeometry(), shadow: false });   // ~54 fingers ≈ 1.6 k tris
   const box = new THREE.Box3();
   for (const p of parts) { p.lod0.computeBoundingBox(); box.union(p.lod0.boundingBox!); }
   return {

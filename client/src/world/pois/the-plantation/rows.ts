@@ -148,7 +148,7 @@ function bagHand(bottom: THREE.Vector3, R: number, seed: number) {
     const b0 = bottom.clone().add(new THREE.Vector3(Math.cos(a) * d, 0.06, Math.sin(a) * d));
     const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
     const pts = [b0, b0.clone().addScaledVector(out, 0.07).add(new THREE.Vector3(0, -0.1, 0)), b0.clone().addScaledVector(out, 0.13).add(new THREE.Vector3(0, -0.12, 0)), b0.clone().addScaledVector(out, 0.19).add(new THREE.Vector3(0, -0.07, 0))];
-    gs.push(sweep(pts, 5, (t) => 0.034 * (1 - 0.55 * t * t), 0.75, false, 4));
+    gs.push(sweep(pts, 4, (t) => 0.034 * (1 - 0.55 * t * t), 0.75, false, 2));
   }
   return mergeGeometries(gs, false)!;
 }
@@ -246,7 +246,7 @@ function buildVariant(v: number): Variant {
     // leaves), bigger bag
     const bagTop = top.clone().addScaledVector(bagDir, 0.62).add(new THREE.Vector3(0, -0.85, 0));
     const BL = 1.15, BR = 0.36;
-    const bag = bagGeo(bagTop, BL, BR, [18, 9, 5, 4][lod], 900 + v);
+    const bag = bagGeo(bagTop, BL, BR, [12, 8, 5, 4][lod], 900 + v);
     const stalk = sweep([top.clone().add(new THREE.Vector3(0, -0.15, 0)), top.clone().addScaledVector(bagDir, 0.45).add(new THREE.Vector3(0, 0.1, 0)), top.clone().addScaledVector(bagDir, 0.62).add(new THREE.Vector3(0, -0.35, 0)), bagTop.clone().add(new THREE.Vector3(0, 0.12, 0))], [6, 4, 3, 3][lod], (t) => 0.05 - 0.012 * t, 0.8);
     // ONE material for bag + stalk + fruit + tie: the colour lives in the vertex colours
     const tint = (g: THREE.BufferGeometry, rgb: [number, number, number], keep = false) => {
@@ -265,7 +265,7 @@ function buildVariant(v: number): Variant {
     const parts = [tint(bag, BLUE, true), tint(stalk, GREEN)];
     if (lod === 0) {
       parts.push(tint(bagHand(bagTop.clone().add(new THREE.Vector3(0, -BL, 0)), BR, 950 + v), FRUIT, true));
-      const tie = new THREE.TorusGeometry(0.05, 0.022, 5, 10); tie.rotateX(Math.PI / 2); tie.translate(bagTop.x, bagTop.y - 0.035, bagTop.z);
+      const tie = new THREE.TorusGeometry(0.05, 0.022, 4, 8); tie.rotateX(Math.PI / 2); tie.translate(bagTop.x, bagTop.y - 0.035, bagTop.z);
       parts.push(tint(tie, TIE));
     }
     return mergeGeometries(parts, false)!;

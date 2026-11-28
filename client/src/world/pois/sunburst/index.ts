@@ -197,7 +197,7 @@ const UNIT_SPHERE = new THREE.SphereGeometry(0.5, 14, 10);
 /** Pure upper hemisphere dome (base sits cleanly at y = 0, apex at y = 1) — never pokes through ceilings below! */
 const UNIT_DOME = new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
 UNIT_DOME.scale(1, 2, 1);
-const UNIT_TORUS = new THREE.TorusGeometry(0.5, 0.045, 8, 28);
+const UNIT_TORUS = new THREE.TorusGeometry(0.5, 0.045, 6, 18);
 UNIT_TORUS.rotateX(Math.PI * 0.5); // Horizontal XZ plane natively so (w, h, d) scales circular rings cleanly!
 
 function unitGeo(shape: PieceShape): THREE.BufferGeometry {

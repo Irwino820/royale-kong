@@ -269,7 +269,7 @@ export function makeTop(id: TopId): Array<{ o: THREE.Object3D; bone: "chest" | "
   for (const s of [-1, 1]) {
     for (let k = 0; k < 4; k++) { const b = new THREE.SphereGeometry(0.022, 10, 8); const a = s * 0.62, y = 0.2 - k * 0.14; b.translate(Math.sin(a) * (FIT.rx + 0.04), y, -Math.cos(a) * (FIT.rz + 0.04) + FIT.cz); trims.push(b); }
   }
-  const hem = new THREE.TorusGeometry(1, 0.012, 6, 64, TAU - 0.96 * 2); hem.rotateX(Math.PI / 2); hem.rotateY(-Math.PI / 2 + 0.96); hem.scale((FIT.rx + 0.02) * 1.1, 1, (FIT.rz + 0.02) * 1.1); hem.translate(0, -0.72, FIT.cz);
+  const hem = new THREE.TorusGeometry(1, 0.012, 5, 28, TAU - 0.96 * 2); hem.rotateX(Math.PI / 2); hem.rotateY(-Math.PI / 2 + 0.96); hem.scale((FIT.rx + 0.02) * 1.1, 1, (FIT.rz + 0.02) * 1.1); hem.translate(0, -0.72, FIT.cz);
   trims.push(hem);
   const sl = sleeve(0.4, FIT.sleeveR, FIT.sleeveR * 0.84), fsl = sleeve(0.3, FIT.sleeveR * 0.84, FIT.sleeveR * 0.88);
   const cuff = new THREE.CylinderGeometry(0.215, 0.215, 0.08, 24, 1, true); cuff.translate(0, -0.3, 0);

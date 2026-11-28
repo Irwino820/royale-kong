@@ -425,7 +425,7 @@ export async function buildProps(M: LabMats, bins: { interior: Bins; near: Bins;
         const pr: Array<[number, number]> = []; for (let i = 0; i <= 8; i++) { const rr = 0.95 * i / 8; pr.push([Math.max(0.001, rr), rr * rr / 2.2]); }
         B.lathe(M.dish, [...pr].reverse(), 28, dm, 0xffffff, true);
         B.lathe(M.white, pr.map(([rr, yy]) => [rr, yy - 0.09 - 0.05 * rr] as [number, number]), 28, dm, 0xe8e6de);
-        const rim = new THREE.TorusGeometry(0.97, 0.07, 8, 32); rim.rotateX(Math.PI / 2); rim.translate(0, 0.41, 0);
+        const rim = new THREE.TorusGeometry(0.97, 0.07, 6, 20); rim.rotateX(Math.PI / 2); rim.translate(0, 0.41, 0);
         B.add(M.yellow, rim, dm, 0xffffff, true);
         const fz = new THREE.Vector3(0, 0.95, 0).applyMatrix4(dm), c0 = new THREE.Vector3(0, 0, 0).applyMatrix4(dm);
         B.cyl(M.white, [c0.x, c0.y, c0.z], [fz.x, fz.y, fz.z], 0.035, 6);
