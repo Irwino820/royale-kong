@@ -119,7 +119,7 @@ export function stoneMaterial(set: PbrSet | Promise<PbrSet>, o: StoneOpts = {}, 
   const scale = o.scale ?? 2.5;
   const m = new THREE.MeshStandardMaterial({
     color: o.color ?? "#ffffff", roughness: o.roughness ?? 1, metalness: o.metalness ?? 0,
-    vertexColors: !!o.vertexColors, side: o.side ?? THREE.FrontSide,
+    vertexColors: !!o.vertexColors, side: o.side ?? THREE.DoubleSide, shadowSide: THREE.FrontSide,
     emissive: o.emissive ?? "#000000", emissiveIntensity: o.emissiveIntensity ?? 0,
   });
   m.normalScale.setScalar(o.normalScale ?? 1);
@@ -201,7 +201,8 @@ export function stoneMaterial(set: PbrSet | Promise<PbrSet>, o: StoneOpts = {}, 
             mw = max(mw, uMoss * 0.35 * smoothstep(0.55, 0.8, jfbm(vJWorldPos * 0.9 + 11.0)) * (1.0 - smoothstep(0.2, 0.6, abs(jwn.y))));
             vec3 mc = uMossColor * texture2D(uMossMap, vJWorldPos.xz * 0.6 + vJWorldPos.y * 0.37).rgb * 1.7;
             diffuseColor.rgb = mix(diffuseColor.rgb, mc, clamp(mw, 0.0, 1.0)); }
-        #endif`)
+        #endif
+        if (!gl_FrontFacing) diffuseColor.rgb *= 0.25;`)
       // normal map
       .replace("#include <normal_fragment_maps>", `
         #ifdef J_TRIPLANAR
@@ -252,7 +253,7 @@ export function stoneMaterial(set: PbrSet | Promise<PbrSet>, o: StoneOpts = {}, 
         { vec3 jwn = normalize(vJWorldNormal); totalEmissiveRadiance += diffuseColor.rgb * uLift * mix(uLiftBot, uLiftTop, 0.5 + 0.5 * jwn.y); }`);
   };
   // wet needs diffuseColor edits after the map: three orders roughnessmap_fragment after map_fragment, so this works.
-  m.customProgramCacheKey = () => `jungle3|${o.triplanar ? 1 : 0}|${(o.moss ?? 0) > 0 ? 1 : 0}|${o.wetY !== undefined ? 1 : 0}|${o.wetLevels ? nWL : 0}`;
+  m.customProgramCacheKey = () => `jungle4|${o.triplanar ? 1 : 0}|${(o.moss ?? 0) > 0 ? 1 : 0}|${o.wetY !== undefined ? 1 : 0}|${o.wetLevels ? nWL : 0}`;
   return m;
 }
 

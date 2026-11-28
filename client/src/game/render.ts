@@ -1566,7 +1566,7 @@ export class GameRender implements EventSink {
     const bench = p.st === PS.Ride && p.seat !== 0, atBars = p.st === PS.Ride && p.seat === 0;
     // the door gunner's own guns are holstered: no viewmodel; aim (right mouse) narrows the view onto the minigun's work
     const gunner = !!myVeh && gunOf(cm.vehs, p) !== null;
-    const ads = !scoped && !spec && !victory && !inPlane && !dead && this.input.scopeHeld && (gunner || ((p.st === PS.Ground || bench) && p.slots[p.active].kind === SK.Weapon && p.reloadT <= 0 && !p.sprint));
+    const ads = !scoped && !spec && !victory && !inPlane && !dead && this.input.scopeHeld && (gunner || ((p.st === PS.Ground || p.st === PS.Zip || bench) && p.slots[p.active].kind === SK.Weapon && p.reloadT <= 0 && !p.sprint));
     // freefall ~92-95 deg horizontal (a little wider as the dive speeds up), glide ~97, never wider than the
     // player's own FOV (+14 deg would be 118 deg h at 78 m/s: enough optical flow to make the ground sparkle)
     const air = p.st === PS.Freefall || p.st === PS.Glide;
@@ -1575,7 +1575,8 @@ export class GameRender implements EventSink {
     const ffDive = Math.min(1, Math.max(0, (-p.vy - FF_DOWN) / (FF_DIVE_DOWN - FF_DOWN)));
     this.fovBase = (this.engine.shared.get("display:fov") as number | undefined) ?? this.fovBase;   // SETTINGS → VIDEO, live
     const airFov = Math.min(this.fovBase, p.st === PS.Freefall ? FREEFALL_FOV + (FREEFALL_FOV_MAX - FREEFALL_FOV) * ffDive : GLIDE_FOV);
-    const targetFov = this.caster ? this.caster.fov : victory ? 46 : inPlane ? PLANE_FOV : scoped ? this.fovBase / (WEAPON_DEFS.sniper.scope ?? 6) : air ? airFov : (this.fovBase + (p.sprint && !preferences.value.reducedMotion ? 5 : 0) + (p.st === PS.Ground && p.mvT > 0 && !preferences.value.reducedMotion ? 7 : 0) + (p.buffT > 0 && p.st === PS.Ground && !preferences.value.reducedMotion ? 6 : 0) + (atBars && myVeh && !preferences.value.reducedMotion ? Math.min(8, Math.abs(myVeh.vf) * 0.55) : 0)) * (ads ? 0.82 : 1);
+    const zipFov = p.st === PS.Zip && !preferences.value.reducedMotion ? Math.min(7, Math.max(0, (Math.hypot(p.vx, p.vy, p.vz) - 10) * 0.22)) : 0;
+    const targetFov = this.caster ? this.caster.fov : victory ? 46 : inPlane ? PLANE_FOV : scoped ? this.fovBase / (WEAPON_DEFS.sniper.scope ?? 6) : air ? airFov : (this.fovBase + (p.sprint && !preferences.value.reducedMotion ? 5 : 0) + (p.st === PS.Ground && p.mvT > 0 && !preferences.value.reducedMotion ? 7 : 0) + (p.buffT > 0 && p.st === PS.Ground && !preferences.value.reducedMotion ? 6 : 0) + zipFov + (atBars && myVeh && !preferences.value.reducedMotion ? Math.min(8, Math.abs(myVeh.vf) * 0.55) : 0)) * (ads ? 0.82 : 1);
     if (this.caster) { this.fov = targetFov; this.fovV = 0; }
     else if (!victory && !scoped && !ads && !spec && performance.now() - this.airAt < 1500) {
       // the drop and the 1.5 s after landing: a critically damped spring (exact step) — no per-frame lerp steps, at most
@@ -1585,16 +1586,36 @@ export class GameRender implements EventSink {
     } else { this.fov += (targetFov - this.fov) * Math.min(1, dt * (scoped ? 18 : victory ? 2.5 : 7)); this.fovV = 0; }
     const agl = cam.position.y - Math.max(0, this.engine.terrain.height(cam.position.x, cam.position.z));
     const airRamp = Math.min(1, Math.max(0, (agl - 15) / 65));
+    // On foot / climbing / riding: tighten near plane when the eye approaches any solid collider (prevents 0 m near-plane
+    // slicing / X-ray through walls, rocks, crates, pillars & ladders while preserving 24-bit far depth precision in open air).
+    let closeNear = 0.05;
+    if (!this.caster && !victory && !spec && !dead && !inPlane && p.st !== PS.Freefall && p.st !== PS.Glide) {
+      if (p.st === PS.Climb || p.st === PS.Mantle) {
+        closeNear = 0.025;
+      } else {
+        const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+        const cp = Math.cos(this.input.pitch), fx = -Math.sin(this.input.yaw) * cp, fy = Math.sin(this.input.pitch), fz = -Math.cos(this.input.yaw) * cp;
+        const w = cm.world;
+        let minD = 0.78;
+        w.raycast(cx, cy, cz, fx, fy, fz, minD, RHIT, false); if (RHIT.hit && RHIT.t < minD) minD = RHIT.t;
+        w.raycast(cx, cy, cz, 1, 0, 0, minD, RHIT, false); if (RHIT.hit && RHIT.t < minD) minD = RHIT.t;
+        w.raycast(cx, cy, cz, -1, 0, 0, minD, RHIT, false); if (RHIT.hit && RHIT.t < minD) minD = RHIT.t;
+        w.raycast(cx, cy, cz, 0, 0, 1, minD, RHIT, false); if (RHIT.hit && RHIT.t < minD) minD = RHIT.t;
+        w.raycast(cx, cy, cz, 0, 0, -1, minD, RHIT, false); if (RHIT.hit && RHIT.t < minD) minD = RHIT.t;
+        closeNear = minD < 0.78 ? Math.max(0.025, Math.min(0.05, minD * 0.16)) : 0.05;
+      }
+    }
     // Raise the world camera's near plane while high in the air (viewmodel hands/weapons render in their own 1 cm pass):
     // 3×–12× better 24-bit depth resolution from the plane and during freefall/glide stops distant roads and roofs z-fighting.
-    const targetNear = this.caster || victory || spec || dead || myVeh ? 0.1
+    const targetNear = this.caster || victory || spec || dead ? 0.1
+      : myVeh ? Math.min(closeNear, 0.05)
       : inPlane ? 1.2
       : p.st === PS.Freefall ? 0.1 + 0.55 * airRamp
       : p.st === PS.Glide ? 0.1 + 0.25 * airRamp
-      : 0.1;
+      : closeNear;
     let projDirty = false;
     if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; projDirty = true; }
-    if (Math.abs(cam.near - targetNear) > 0.005) { cam.near = targetNear; projDirty = true; }
+    if (Math.abs(cam.near - targetNear) > 0.002) { cam.near = targetNear; projDirty = true; }
     if (projDirty) cam.updateProjectionMatrix();
     this.input.sensScale = scoped ? 1 / 6 : ads ? 0.8 : 1;
     this.input.aimMode = scoped ? 2 : ads ? 1 : 0;
@@ -2725,9 +2746,10 @@ export class GameRender implements EventSink {
    *  READS as speed (first person has no skydive trail or wind to sell it). Fades in with the speed
    *  on a spring, softer under the glider, never within 2.5 m of the eye. */
   private windStreaks(dt: number, off: boolean) {
-    const p = this.cm.pred, air = !off && (p.st === PS.Freefall || p.st === PS.Glide);
+    const p = this.cm.pred, zip = !off && p.st === PS.Zip && !p.scoped && !this.adsOn;
+    const air = !off && (p.st === PS.Freefall || p.st === PS.Glide);
     const spd = Math.hypot(p.vx, p.vy, p.vz), ss = (a: number, b: number, v: number) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
-    const want = !air || preferences.value.reducedMotion ? 0 : p.st === PS.Freefall ? 0.18 + 0.42 * ss(20, 58, spd) : 0.16 * ss(10, 30, spd);
+    const want = (!air && !zip) || preferences.value.reducedMotion ? 0 : p.st === PS.Freefall ? 0.18 + 0.42 * ss(20, 58, spd) : zip ? 0.22 * ss(14, 42, spd) : 0.16 * ss(10, 30, spd);
     this.windA += (want - this.windA) * (1 - Math.exp(-dt * 3));
     if (!this.windMesh) { if (this.windA < 0.003) return; this.ensureWind(); }
     const m = this.windMesh!, u = (m.material as THREE.ShaderMaterial).uniforms;

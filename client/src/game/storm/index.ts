@@ -18,6 +18,7 @@ import { createNoiseTexture } from "./noise";
 import * as SH from "./shaders";
 import { createStormVolume } from "./volume";
 import { flag } from "../../flags";
+import { isSunburst } from "../../../../shared/world/maps";
 
 const WALL_H = 650;                 // metres, top of the front face of the tallest (widest) wall
 /** the wall scales with its circle: a towering front around the first big circles, a low ring (seen from the plane as
@@ -199,9 +200,10 @@ export function createStormVisual(ctx: WorldCtx): StormVisual {
 
   // ---------------------------------------------------------------- debris (wall swirl + inside flurry)
   const uAnchor = { value: new THREE.Vector3() }, uAlong = { value: new THREE.Vector3(1, 0, 0) }, uOut = { value: new THREE.Vector3(0, 0, 1) };
+  const uDesert = { value: isSunburst() ? 1 : 0 };
   const mkDebris = (count: number, mode: number) => {
-    const u = { uWind, uTime, uAnchor, uAlong, uOut, uAmt: { value: 0 }, uMode: { value: mode }, uSpan: { value: 900 } };
-    const m = new THREE.Mesh(debrisGeometry(count), new THREE.ShaderMaterial({ vertexShader: SH.DEBRIS_VERT, fragmentShader: SH.DEBRIS_FRAG, uniforms: u, transparent: true, side: THREE.DoubleSide }));
+    const u = { uWind, uTime, uAnchor, uAlong, uOut, uDesert, uAmt: { value: 0 }, uMode: { value: mode }, uSpan: { value: 900 } };
+    const m = new THREE.Mesh(debrisGeometry(count), new THREE.ShaderMaterial({ vertexShader: SH.DEBRIS_VERT, fragmentShader: SH.DEBRIS_FRAG, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
     m.frustumCulled = false; m.renderOrder = 7; m.visible = false; root.add(m);
     return { mesh: m, amt: u.uAmt };
   };
@@ -527,6 +529,7 @@ export function createStormVisual(ctx: WorldCtx): StormVisual {
       if (showWall && !(globalThis as { __stormNoTrace?: boolean }).__stormNoTrace) vol.trace(ctx.renderer, cam);
 
       // debris: the swirl in front of the wall (safe side, near) and the flurry inside the storm
+      uDesert.value = isSunburst() ? 1 : 0;
       const wallDist = Math.abs(dist - dispR);
       const swirl = !skyMode && wallDist < 1100 && camP.y < wallH;
       wallDebris.mesh.visible = swirl; wallDebris.amt.value = swirl ? 1 - Math.max(0, (wallDist - 700) / 400) : 0;

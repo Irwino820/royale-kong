@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { POIS } from "../../shared/world/map";
+import { POIS, WEAPONS } from "../../shared/world/map";
 import { setActiveMap, SUNBURST_POIS } from "../../shared/world/maps";
 import { Terrain } from "../../shared/world/terrain";
 import { decodeTerrainFile } from "../../shared/world/terrain-gen";
@@ -21,9 +21,9 @@ import { hotDropPoi } from "../../shared/sim/events-dyn";
 import { Match, Phase } from "../../shared/sim/match";
 import { glassPanes } from "../../shared/sim/glass";
 import { bananaStands } from "../../shared/sim/economy";
-import { makePlayer, makeInput, PS, B as BTN } from "../../shared/sim/player";
+import { currentSpread, makePlayer, makeInput, PS, SK, B as BTN } from "../../shared/sim/player";
 import { stepPlayer } from "../../shared/sim/player.hot";
-import { DT } from "../../shared/sim/const";
+import { DT, WEAPON_DEFS } from "../../shared/sim/const";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -52,12 +52,12 @@ const panes = glassPanes(world);
 assert.ok(panes.n >= 20, `expected ≥20 breakable glass panes, got ${panes.n}`);
 console.log(`PASS  sunburst static world (${boxes.length} boxes, ${climbs.length} ladders, ${panes.n} glass panes, hash ${hash.toString(16)})`);
 
-// 3. Ziplines (+30% speed verification), Thermal Updraft, Vehicles, Mythics & Hot Drop
+// 3. Ziplines (express speed + full ADS/scope/shooting verification), Thermal Updraft, Vehicles, Mythics & Hot Drop
 const zips = activeZipLines();
 assert.equal(zips.length, 6, "expected 6 Sunburst Canyon ziplines");
-assert.ok(ZIP.VMIN >= 8.4 && ZIP.VMAX >= 32.4, `expected +30% faster zipline speeds, got VMIN=${ZIP.VMIN} VMAX=${ZIP.VMAX}`);
+assert.ok(ZIP.VMIN >= 13.0 && ZIP.VMAX >= 46.0, `expected express zipline speeds, got VMIN=${ZIP.VMIN} VMAX=${ZIP.VMAX}`);
 {
-  // Verify a real downhill ride on the Mesa Citadel -> Banana Pyramid zipline reaches +30% faster speeds cleanly!
+  // Verify a real downhill ride on the Mesa Citadel -> Banana Pyramid zipline reaches high express speed cleanly!
   const L = zips[1];
   const rider: ZipRider = {
     st: 0, x: L.ax, y: L.ya + 0.1, z: L.az, vx: 0, vy: 0, vz: 0,
@@ -71,8 +71,43 @@ assert.ok(ZIP.VMIN >= 8.4 && ZIP.VMAX >= 32.4, `expected +30% faster zipline spe
     stepZip(rider, 0, DT, 1, 2);
     maxSpd = Math.max(maxSpd, Math.hypot(rider.vx, rider.vy, rider.vz));
   }
-  assert.ok(maxSpd > 11.5, `expected fast downhill zip speed > 11.5 m/s, got ${maxSpd.toFixed(2)}`);
+  assert.ok(maxSpd > 17.0, `expected express downhill zip speed > 17.0 m/s, got ${maxSpd.toFixed(2)}`);
   assert.equal(rider.st, 0, "rider should arrive cleanly at far zipline pole");
+
+  // Verify full aiming (ADS + sniper scope), accurate moving-tier spread, weapon firing, and minigun spin-up while riding PS.Zip!
+  const p = makePlayer(0, 0, "zip-tester", false);
+  p.x = L.ax; p.y = L.ya + 0.1; p.z = L.az;
+  p.st = PS.Ground; p.grounded = true; p.infAmmo = true;
+  p.slots[0] = { kind: SK.Weapon, id: WEAPONS.indexOf("ar"), rarity: 2, count: 1, mag: 30 };
+  p.slots[1] = { kind: SK.Weapon, id: WEAPONS.indexOf("sniper"), rarity: 3, count: 1, mag: 4 };
+  p.slots[2] = { kind: SK.Weapon, id: WEAPONS.indexOf("minigun"), rarity: 3, count: 1, mag: 80 };
+  p.active = 0;
+  const inp = makeInput();
+  inp.buttons = BTN.USE;
+  stepPlayer(p, inp, world, DT);
+  assert.equal(p.st, PS.Zip, "player should attach to zipline via stepPlayer");
+  // Aim + fire AR on zipline
+  inp.buttons = BTN.SCOPE | BTN.FIRE;
+  stepPlayer(p, inp, world, DT);
+  assert.equal(p.st, PS.Zip);
+  assert.equal(p.ads, true, "AR ADS must work while riding a zipline");
+  assert.ok(p.fired > 0, "AR must fire while riding a zipline");
+  const arZipSpread = currentSpread(p, WEAPON_DEFS.ar);
+  assert.ok(arZipSpread < WEAPON_DEFS.ar.spread[2] * WEAPON_DEFS.ar.ads, `zipline ADS spread should use moving tier, got ${arZipSpread.toFixed(3)}`);
+  // Switch to sniper, finish swap, and scope on zipline
+  inp.slot = 1; inp.buttons = BTN.SCOPE;
+  for (let i = 0; i < 40 && p.st === PS.Zip; i++) stepPlayer(p, inp, world, DT);
+  assert.equal(p.st, PS.Zip);
+  assert.equal(p.scoped, true, "Sniper scope must work while riding a zipline");
+  assert.equal(p.ads, true, "Sniper ADS must stay active while scoped on a zipline");
+  // Switch to Banana Shredder minigun, spin up & fire on zipline
+  inp.slot = 2; inp.buttons = BTN.FIRE;
+  let miniFired = false;
+  for (let i = 0; i < 100 && p.st === PS.Zip; i++) {
+    stepPlayer(p, inp, world, DT);
+    if (p.fired > 0) miniFired = true;
+  }
+  assert.ok(miniFired, "Minigun spin-up & firing must work while riding a zipline");
 }
 assert.equal(UPDRAFT.x, -40);
 assert.equal(UPDRAFT.z, -340);
@@ -188,6 +223,50 @@ walkStairTest("Redrock Bridge South Rim Walk-On", -40 + 18, terrain.height(-40 +
 // Building exterior roofStairs (Mesa Citadel Keep: lx=-8, lz=-8, w=21, d=16, h=5.5, yaw=0 -> +X wall at x=-520+3.55)
 walkStairTest("Building roofStairs (Citadel Keep)", -520 + 3.55, 56, -600 - 14.5, -520 + 3.55, -600 - 3.8, 61.6);
 console.log("PASS  sunburst staircase physics walkability (18/18 staircases climbed to top)");
+
+// 3d. Real physics ladder climb check: walk from ground/deck into EVERY Sunburst tower ladder, grab, climb & mantle cleanly onto top platform!
+const LADDER_NAMES = [
+  "Sunburst Bazaar Minaret",
+  "Cactus Gulch Water Tower",
+  "Mirage Docks Lighthouse",
+  "Dune Refinery Derrick (Lower)",
+  "Dune Refinery Derrick (Upper)",
+  "Solar Spire Summit",
+  "Bone Ridge Water Tower",
+  "Mesa Citadel NE Bastion",
+  "Mesa Citadel SW Bastion",
+];
+assert.equal(world.climbs.length, LADDER_NAMES.length, `expected ${LADDER_NAMES.length} climbable tower ladders, got ${world.climbs.length}`);
+for (let i = 0; i < world.climbs.length; i++) {
+  const c = world.climbs[i], name = LADDER_NAMES[i];
+  const gh = terrain.height(c.x + c.nx * 1.6, c.z + c.nz * 1.6);
+  const startDist = c.y0 > gh + 2.5 ? 0.72 : 1.8;
+  const p = makePlayer(2 + i, 0, "climber", false);
+  p.st = PS.Ground; p.x = c.x + c.nx * startDist; p.y = c.y0 + 0.05; p.z = c.z + c.nz * startDist; p.grounded = true;
+  const inp = makeInput();
+  // Forward (-sin yaw, -cos yaw) pointing straight into the ladder face (-nx, -nz)
+  inp.yaw = Math.atan2(c.nx, c.nz);
+  inp.pitch = 0.2;
+  let grabbed = false, mantled = false, landed = false;
+  for (let tick = 0; tick < 800; tick++) {
+    if (!landed) {
+      inp.mz = 1; inp.mx = 0; inp.buttons = BTN.SPRINT;
+      stepPlayer(p, inp, world, DT);
+      if (p.st === PS.Climb) grabbed = true;
+      if (p.st === PS.Mantle) mantled = true;
+      if (mantled && p.st === PS.Ground && p.grounded && p.y >= c.y1 - 0.3) landed = true;
+    } else {
+      // Stop pushing once on the platform and verify we stay solidly grounded on top (never pushed back off!)
+      inp.mz = 0; inp.mx = 0; inp.buttons = 0;
+      for (let s = 0; s < 20; s++) stepPlayer(p, inp, world, DT);
+      break;
+    }
+  }
+  assert.ok(grabbed, `ladder "${name}" UNREACHABLE from bottom (startDist=${startDist}, end=${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)})`);
+  assert.ok(mantled, `ladder "${name}" failed to reach top lip (y=${p.y.toFixed(2)} vs y1=${c.y1})`);
+  assert.ok(landed && p.grounded && Math.abs(p.y - c.y1) <= 0.30, `ladder "${name}" failed to land on top platform! st=${p.st} grounded=${p.grounded} y=${p.y.toFixed(2)} vs y1=${c.y1} pos=(${p.x.toFixed(2)},${p.z.toFixed(2)})`);
+}
+console.log(`PASS  sunburst tower ladder physics climbability (${world.climbs.length}/${world.climbs.length} towers climbed & topped out cleanly)`);
 
 // 4. Headless Battle Royale Match simulation on Sunburst Canyon!
 const match = new Match({ seed: 42, mode: "trios", world, warmupS: 2, humans: [] });

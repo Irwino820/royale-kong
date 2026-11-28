@@ -197,10 +197,9 @@ export function coolHeat(p: Player, dt: number) {
 }
 /** the spread cone (deg) the NEXT shot leaves the barrel with — server, prediction, HUD crosshair and the balance tools */
 export function currentSpread(p: Player, w: { spread: [number, number, number]; ads: number; fsa: number; scope?: number; adsSpread?: [number, number, number] }): number {
-  // (a tuk-tuk's bench is never a steady platform: a rider always shoots with the moving spread, parked or flat out —
-  //  which also keeps the server and the rider's prediction on the same number whatever the tuk-tuk's speed was)
-  const ride = p.st === PS.Ride;
-  const air = (p.st !== PS.Ground && !ride) || !p.grounded, moving = !air && (ride || dmath.hypot(p.vx, p.vz) > 1);
+  // (a tuk-tuk's bench or zipline trolley is a moving platform: a rider shoots with the moving spread, not airborne jump spread)
+  const ride = p.st === PS.Ride, zip = p.st === PS.Zip;
+  const air = !zip && ((p.st !== PS.Ground && !ride) || !p.grounded), moving = !air && (ride || zip || dmath.hypot(p.vx, p.vz) > 1);
   // first-shot accuracy: planted feet + a pause → the shot goes exactly where the crosshair is
   if (w.fsa > 0 && !air && !moving && p.shotAgo >= w.fsa) return 0;
   let s = air ? w.spread[2] : moving ? w.spread[1] : w.spread[0];

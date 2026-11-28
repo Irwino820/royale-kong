@@ -32,7 +32,7 @@ function materials(): CanopyMats {
   // (lighter grey-brown bark, brighter tint, more fill: the buttress giant must not read as a plain dark cone)
   // (grey-brown, not red-brown — the canopy's saturation boost no longer reaches bark (F_GRADE), and the
   // bark itself sits at 0.78 saturation: the target art's jungle trunks are #8b7d6b lit / #5e5448 in the shade)
-  const bark = (color: number) => foliageMaterial({ map: vegTex("bark-jungle", { repeat: true }), normalMap: barkN, normalScale: 1.25, color, roughness: 0.86, height: 16, sway: 0.2, flutter: 0, envMapIntensity: 0.55, fill: 0.46, wrap: 0.34, doubleSide: false, sat: 0.72 });
+  const bark = (color: number) => foliageMaterial({ map: vegTex("bark-jungle", { repeat: true }), normalMap: barkN, normalScale: 1.25, color, roughness: 0.86, height: 16, sway: 0.2, flutter: 0, envMapIntensity: 0.55, fill: 0.46, wrap: 0.34, doubleSide: true, sat: 0.72 });
   mats = {
     bark: bark(0xf0ebe2),
     // (vines have no impostor; their rope + leaves shrink out by 108 m, before the 125 m cut)

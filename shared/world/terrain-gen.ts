@@ -2622,10 +2622,20 @@ export function terrainRockColliders(rocks: RockInstance[]): Box[] {
       out.push({ c: [r.x + lz * s, r.y, r.z + lz * c], h: [Math.max(0.4, r.sx / 2 - cm), r.sy / 2, Math.max(0.4, r.sz / 2 - pull / 2)], yaw: -r.yaw, surf: "stone" });
     }
   }
+  const sb = isSunburst();
   for (const r of rocks) {
     if (r.grp !== undefined) continue;
     if (Math.max(r.sx, r.sy, r.sz) < 1.5) continue;
     const blocky = r.kind === "block" || r.kind === "slab" || r.kind === "basalt" || r.kind === "stack";
+    if (sb && !blocky) {
+      // Sunburst Canyon rounded boulders & tors: 3-box elliptical cross inscribed in (rx, rz) matches the sculpted rock
+      // silhouette closely on all sides (no protruding square corners AND prevents the camera entering the rock at 0 m!)
+      const k = r.kind === "boulder" ? 0.47 : 0.43, rx = r.sx * k, rz = r.sz * k, hy = r.sy * 0.44;
+      out.push({ c: [r.x, r.y, r.z], h: [rx * 0.924, hy, rz * 0.383], yaw: -r.yaw, surf: "stone" });
+      out.push({ c: [r.x, r.y, r.z], h: [rx * 0.383, hy, rz * 0.924], yaw: -r.yaw, surf: "stone" });
+      out.push({ c: [r.x, r.y, r.z], h: [rx * 0.707, hy, rz * 0.707], yaw: -r.yaw, surf: "stone" });
+      continue;
+    }
     const f = blocky ? 0.47 : r.kind === "boulder" ? 0.36 : 0.33, fy = blocky ? 0.49 : 0.43;
     out.push({ c: [r.x, r.y, r.z], h: [r.sx * f, r.sy * fy, r.sz * f], yaw: -r.yaw, surf: "stone" });
   }

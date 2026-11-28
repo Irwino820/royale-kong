@@ -144,36 +144,43 @@ async function getDesertMaterials(ctx: WorldCtx): Promise<MatMap> {
     const tileD = makeTurquoiseTileTex();
     const bagD = makeSandbagTex();
 
-    const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
+    // Default opaque POI materials to DoubleSide (with FrontSide shadows) so pressing to 0 m against walls, arches,
+    // pyramids, skulls, crates, or decorative trims never turns them transparent / X-ray (early-Z rejects backfaces outside).
+    const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({
+      side: THREE.DoubleSide,
+      shadowSide: THREE.FrontSide,
+      ...p,
+    });
+    const v2 = (s: number) => new THREE.Vector2(s, s);
     return {
-      sandstone:  std({ color: 0xe8c488, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.88, metalness: 0.02 }),
-      hieroglyph: std({ color: 0xf4d498, map: hierD, normalMap: hierN, normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.84, metalness: 0.04 }),
+      sandstone:  std({ color: 0xe8c488, map: adobeD, normalMap: adobeN, normalScale: v2(0.7), roughness: 0.88, metalness: 0.02 }),
+      hieroglyph: std({ color: 0xf4d498, map: hierD, normalMap: hierN, normalScale: v2(1.0), roughness: 0.84, metalness: 0.04 }),
       gold:       std({ color: 0xffca3a, emissive: 0x3b2200, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.78 }),
-      adobe:      std({ color: 0xf0d2a8, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.90, metalness: 0.0 }),
-      terracotta: std({ color: 0xd97448, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.86, metalness: 0.02 }),
-      awning:     std({ color: 0xffffff, map: awningD, roughness: 0.85, metalness: 0.0, side: THREE.DoubleSide }),
-      timber:     std({ color: 0xdcb486, map: timberD, normalMap: timberN, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.88, metalness: 0.0 }),
-      darkwood:   std({ color: 0x7c502e, map: timberD, normalMap: timberN, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.90, metalness: 0.0 }),
-      crate:      std({ color: 0xc28a4b, map: timberD, normalMap: timberN, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.84, metalness: 0.04 }),
-      metal:      std({ color: 0xd0d6dc, map: metalD, normalMap: metalN, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.52, metalness: 0.58 }),
-      rust:       std({ color: 0xc97448, map: metalD, normalMap: metalN, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.76, metalness: 0.35 }),
-      solar:      std({ color: 0xffffff, map: solarD, roughness: 0.16, metalness: 0.68, emissive: 0x0b254a, emissiveIntensity: 0.22 }),
+      adobe:      std({ color: 0xf0d2a8, map: adobeD, normalMap: adobeN, normalScale: v2(0.55), roughness: 0.90 }),
+      terracotta: std({ color: 0xd97448, map: adobeD, normalMap: adobeN, normalScale: v2(0.6), roughness: 0.86, metalness: 0.02 }),
+      awning:     std({ map: awningD, roughness: 0.85 }),
+      timber:     std({ color: 0xdcb486, map: timberD, normalMap: timberN, normalScale: v2(0.85), roughness: 0.88 }),
+      darkwood:   std({ color: 0x7c502e, map: timberD, normalMap: timberN, normalScale: v2(0.75), roughness: 0.90 }),
+      crate:      std({ color: 0xc28a4b, map: timberD, normalMap: timberN, normalScale: v2(0.7), roughness: 0.84, metalness: 0.04 }),
+      metal:      std({ color: 0xd0d6dc, map: metalD, normalMap: metalN, normalScale: v2(0.8), roughness: 0.52, metalness: 0.58 }),
+      rust:       std({ color: 0xc97448, map: metalD, normalMap: metalN, normalScale: v2(0.9), roughness: 0.76, metalness: 0.35 }),
+      solar:      std({ map: solarD, roughness: 0.16, metalness: 0.68, emissive: 0x0b254a, emissiveIntensity: 0.22 }),
       glass:      std({ name: "sunburst:glass", color: 0x9be4f0, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.42 }),
-      redrock:    std({ color: 0xc45c36, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.92, metalness: 0.0 }),
-      bone:       std({ color: 0xf2ead7, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.80, metalness: 0.0 }),
-      cactus:     std({ color: 0x3b8c42, roughness: 0.78, metalness: 0.0 }),
-      canvas:     std({ color: 0xeed9b4, map: adobeD, roughness: 0.92, metalness: 0.0, side: THREE.DoubleSide }),
+      redrock:    std({ color: 0xc45c36, map: adobeD, normalMap: adobeN, normalScale: v2(1.1), roughness: 0.92 }),
+      bone:       std({ color: 0xf2ead7, map: adobeD, normalMap: adobeN, normalScale: v2(0.45), roughness: 0.80 }),
+      cactus:     std({ color: 0x3b8c42, roughness: 0.78 }),
+      canvas:     std({ color: 0xeed9b4, map: adobeD, roughness: 0.92 }),
       glow:       std({ color: 0xffe478, emissive: 0xffaa22, emissiveIntensity: 1.65, roughness: 0.25, metalness: 0.1 }),
       // New architectural & infrastructure desert accents
-      turquoise:  std({ color: 0xffffff, map: tileD, roughness: 0.28, metalness: 0.14 }),
-      crimson:    std({ color: 0xb52b30, map: adobeD, roughness: 0.86, metalness: 0.02, side: THREE.DoubleSide }),
-      copper:     std({ color: 0xc87846, map: metalD, normalMap: metalN, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.36, metalness: 0.72 }),
-      iron:       std({ color: 0x3d4248, map: metalD, normalMap: metalN, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.56, metalness: 0.66 }),
-      plaster:    std({ color: 0xf7ebd4, map: adobeD, normalMap: adobeN, normalScale: new THREE.Vector2(0.4, 0.4), roughness: 0.88, metalness: 0.0 }),
+      turquoise:  std({ map: tileD, roughness: 0.28, metalness: 0.14 }),
+      crimson:    std({ color: 0xb52b30, map: adobeD, roughness: 0.86, metalness: 0.02 }),
+      copper:     std({ color: 0xc87846, map: metalD, normalMap: metalN, normalScale: v2(0.6), roughness: 0.36, metalness: 0.72 }),
+      iron:       std({ color: 0x3d4248, map: metalD, normalMap: metalN, normalScale: v2(0.7), roughness: 0.56, metalness: 0.66 }),
+      plaster:    std({ color: 0xf7ebd4, map: adobeD, normalMap: adobeN, normalScale: v2(0.4), roughness: 0.88 }),
       water:      std({ color: 0x2ec8cf, emissive: 0x0b4c56, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.84 }),
-      rug:        std({ color: 0xffffff, map: rugD, roughness: 0.94, metalness: 0.0 }),
-      sandbag:    std({ color: 0xffffff, map: bagD, roughness: 0.92, metalness: 0.0 }),
-      fire:       std({ color: 0x260a02, emissive: 0xd63600, emissiveIntensity: 0.72, roughness: 0.95, metalness: 0.0 }),
+      rug:        std({ map: rugD, roughness: 0.94 }),
+      sandbag:    std({ map: bagD, roughness: 0.92 }),
+      fire:       std({ color: 0x260a02, emissive: 0xd63600, emissiveIntensity: 0.72, roughness: 0.95 }),
       chrome:     std({ color: 0xe6edf4, roughness: 0.22, metalness: 0.84 }),
     };
   })();
@@ -456,20 +463,46 @@ function buildLadderVisuals(group: THREE.Group, mats: MatMap, poiX: number, poiZ
     const h = lad.y1 - lad.y0;
     const yaw = Math.atan2(lad.nx, lad.nz);
     const ladG = new THREE.Group();
-    ladG.position.set(lad.x + lad.nx * 0.14, lad.y0, lad.z + lad.nz * 0.14);
+    ladG.position.set(lad.x + lad.nx * 0.12, lad.y0, lad.z + lad.nz * 0.12);
     ladG.rotation.y = yaw;
-    for (const rx of [-0.32, 0.32]) {
+    // Side rails extending 0.75 m above the top deck lip as visible grab horns + grounded footplates
+    const railH = h + 0.75;
+    for (const rx of [-0.34, 0.34]) {
       const rail = new THREE.Mesh(UNIT_BOX, mats.darkwood);
-      rail.position.set(rx, h * 0.5, 0);
-      rail.scale.set(0.08, h, 0.08);
+      rail.position.set(rx, railH * 0.5, 0);
+      rail.scale.set(0.09, railH, 0.09);
       rail.castShadow = true;
       ladG.add(rail);
+      // Ground footplate & top deck-lip clamp bolt
+      const foot = new THREE.Mesh(UNIT_BOX, mats.iron);
+      foot.position.set(rx, 0.04, 0);
+      foot.scale.set(0.22, 0.08, 0.24);
+      ladG.add(foot);
+      const lip = new THREE.Mesh(UNIT_BOX, mats.iron);
+      lip.position.set(rx, h - 0.14, -0.22);
+      lip.scale.set(0.08, 0.10, 0.44);
+      ladG.add(lip);
+    }
+    // Solid-shaft landmarks (Minaret, Lighthouse, Solar Spire, Citadel Bastions) get mid-height wall tie-back brackets
+    const hasSolidShaft = lad.x === 420 || lad.x === 632 || lad.x === 220 || (lad.x > -600 && lad.x < -450);
+    if (hasSolidShaft && h > 7) {
+      const brackets = Math.max(2, Math.floor(h / 4.0));
+      const depth = lad.x === 420 ? 1.32 : lad.x === 220 ? 1.05 : lad.x === 632 ? 0.82 : 0.45;
+      for (let b = 1; b < brackets; b++) {
+        const by = b * (h / brackets);
+        for (const rx of [-0.34, 0.34]) {
+          const strut = new THREE.Mesh(UNIT_BOX, mats.iron);
+          strut.position.set(rx, by, -depth * 0.5);
+          strut.scale.set(0.07, 0.08, depth);
+          ladG.add(strut);
+        }
+      }
     }
     const rungs = Math.floor(h / 0.42);
     for (let i = 1; i <= rungs; i++) {
       const rung = new THREE.Mesh(UNIT_BOX, mats.gold);
       rung.position.set(0, i * 0.42, 0);
-      rung.scale.set(0.68, 0.06, 0.06);
+      rung.scale.set(0.70, 0.06, 0.06);
       ladG.add(rung);
     }
     group.add(ladG);
@@ -658,26 +691,16 @@ export function makeSunburstPoiModule(id: PoiId): WorldModule {
       // Plant sculpted VegApi cacti & planter palms/succulents!
       const veg = ctx.shared.get("veg") as VegApi | undefined;
       if (veg) {
-        if (data.cacti.length) {
-          const transforms = data.cacti.map(([x, y, z, yaw, sc]) =>
-            new THREE.Matrix4().compose(
-              new THREE.Vector3(x, y, z),
-              new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
-              new THREE.Vector3(sc, sc, sc),
-            ),
-          );
-          veg.plant("cactus", transforms);
-        }
+        const up = new THREE.Vector3(0, 1, 0);
+        const mkM = (x: number, y: number, z: number, yaw: number, sc: number) =>
+          new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, yaw), new THREE.Vector3(sc, sc, sc));
+        if (data.cacti.length) veg.plant("cactus", data.cacti.map(([x, y, z, yaw, sc]) => mkM(x, y, z, yaw, sc)));
         if (data.flora.length) {
           const byKind = new Map<"palm" | "prickly-pear", THREE.Matrix4[]>();
           for (const [kind, x, y, z, yaw, sc] of data.flora) {
             let list = byKind.get(kind);
             if (!list) { list = []; byKind.set(kind, list); }
-            list.push(new THREE.Matrix4().compose(
-              new THREE.Vector3(x, y, z),
-              new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw),
-              new THREE.Vector3(sc, sc, sc),
-            ));
+            list.push(mkM(x, y, z, yaw, sc));
           }
           for (const [k, list] of byKind) veg.plant(k, list);
         }

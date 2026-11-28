@@ -10,8 +10,8 @@
 //             motor, so every line also rides uphill (the valley → lodge return lines)
 //   • detach: SPACE (jump off with a hop, keeps the ride's momentum — the glider opens over a big drop as usual), E again
 //             (let go, no hop), or automatically 0.7 m before the far pole (you drop onto its deck)
-//   • hands:  ONE-HANDED FIRE is allowed while riding (hip-fire only: no scope, the weapon sim runs as on foot) —
-//             fights on the line; reloads and heals keep working
+//   • hands:  FULL COMBAT is allowed while riding (hip-fire, ADS, sniper scope, minigun spin-up, reloads, heals,
+//             grenades — fights on the line feel snappy and responsive)
 //   • collisions: none while riding — every cable is laid so the hanging rider clears terrain and every collider
 //             (checked by a capsule sweep along every line)
 //
@@ -26,12 +26,12 @@ import { GRAVITY, JUMP_V } from "./const";
 /** PS.Zip (shared/sim/player.ts) — kept numeric here so this module never imports player.ts (no cycle) */
 export const ZIP_ST = 6;
 export const ZIP = {
-  /** trolley motor floor / top speed (m/s) — +30 % faster than baseline (6.5 → 8.45, 25 → 32.5) */
-  VMIN: 8.45, VMAX: 32.5,
-  /** quadratic drag scaled by 1/1.3² so downhill terminal speed on every slope is also +30 % faster */
-  DRAG: 0.011834,
-  /** downhill gravity acceleration multiplier matching the +30 % travel speed */
-  ACCEL: 1.3,
+  /** trolley motor floor / top speed (m/s) — fast express ride (2× uphill motor, +84 % top speed over baseline) */
+  VMIN: 13.0, VMAX: 46.0,
+  /** quadratic drag scaled by 1/1.8² so downhill terminal speed on every slope scales cleanly with top speed */
+  DRAG: 0.00617,
+  /** strong downhill gravity acceleration multiplier for thrilling high-speed drops */
+  ACCEL: 1.85,
   /** horizontal reach to a pole to grab its trolley (m); vertical window of the feet relative to the pole's deck */
   ATTACH_R: 2.4, ATTACH_DY: [-0.6, 1.4] as const,
   /** the ride starts / ends this many metres (horizontal) out from each pole */
@@ -144,8 +144,8 @@ export function stepZip(p: ZipRider, pressed: number, dt: number, JUMP: number, 
   const ty2 = cableDY(L, tn), tl2 = Math.sqrt(L.L2 + ty2 * ty2);
   p.vx = s * v * L.dx / tl2; p.vz = s * v * L.dz / tl2; p.vy = s * v * ty2 / tl2;
   if (end) {
-    // arrive: drop onto the deck with a little of the momentum (no fling over the far rail)
-    toFoot(p); p.vx *= 0.25; p.vz *= 0.25; p.vy = Math.min(0, p.vy) * 0.25;
+    // arrive: drop onto the deck with a little of the momentum (damped so high-speed rides never fling over the far rail)
+    toFoot(p); p.vx *= 0.16; p.vz *= 0.16; p.vy = Math.min(0, p.vy) * 0.16;
   }
 }
 

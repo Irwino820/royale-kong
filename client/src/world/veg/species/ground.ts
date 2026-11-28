@@ -52,8 +52,8 @@ function materials(): GMats {
     // the dark mossy-bark tile read as a green camo pipe)
     // (pale, more fill — the target art's log reads pale tan-grey #b8a07a even in the canopy shade)
     // (greyer still: the target art's log is bleached #b8a07a, not orange-tan)
-    log: (() => { const w = logWood(1); return foliageMaterial({ map: w.map, normalMap: w.normalMap, normalScale: 1.2, color: new THREE.Color(1.22, 1.17, 1.08), roughness: 0.88, height: 1, fadeFar: [640, 800], sway: 0, flutter: 0, envMapIntensity: 0.45, fill: 0.5, wrap: 0.34, doubleSide: false, sat: 0.72, shadowLift: 0.35 }); })(),
-    logEnd: foliageMaterial({ map: logEnd(1), roughness: 0.85, height: 1, fadeFar: [640, 800], sway: 0, flutter: 0, envMapIntensity: 0.4, fill: 0.16, doubleSide: false }),
+    log: (() => { const w = logWood(1); return foliageMaterial({ map: w.map, normalMap: w.normalMap, normalScale: 1.2, color: new THREE.Color(1.22, 1.17, 1.08), roughness: 0.88, height: 1, fadeFar: [640, 800], sway: 0, flutter: 0, envMapIntensity: 0.45, fill: 0.5, wrap: 0.34, doubleSide: true, sat: 0.72, shadowLift: 0.35 }); })(),
+    logEnd: foliageMaterial({ map: logEnd(1), roughness: 0.85, height: 1, fadeFar: [640, 800], sway: 0, flutter: 0, envMapIntensity: 0.4, fill: 0.16, doubleSide: true }),
     // the target art's bright lime moss blanket over the log's top, dripping down its sides
     // palm litter: fallen husked nuts, dry straw fronds on the sand
     nut: foliageMaterial({ map: coconut2(1), color: new THREE.Color(1.15, 1.05, 0.95), roughness: 0.6, height: 0.3, sway: 0, flutter: 0, envMapIntensity: 0.4, fill: 0.35, wrap: 0.35, doubleSide: false, fadeFar: [22, 35] /* shrinks out before the 42 m cut */ }),

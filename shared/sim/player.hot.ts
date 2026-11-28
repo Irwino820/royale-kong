@@ -788,7 +788,7 @@ function stepHands(p: Player, inp: Input, dt: number, pressed: number) {
   const s = p.slots[p.active];
   const w = weaponDef(p);
   p.ads = false;
-  const planted = p.st === PS.Ground || p.st === PS.Ride;
+  const planted = p.st === PS.Ground || p.st === PS.Ride || p.st === PS.Zip;
   if (!planted) { p.scoped = false; }
   // reload
   if (p.reloadT > 0) {

@@ -113,6 +113,7 @@ export function createWeaponPrompts(root: HTMLElement) {
         // "RARE · Close range": the rarity as its text pill, then the role
         const tier = it.rarity, det = it.detail ?? "", head = tier ? `${tier.toUpperCase()} · ` : "";
         if (tier && det.startsWith(head)) {
+          delete interactDetail.dataset.money;
           interactDetail.textContent = "";
           const pill = el("span", "tn-weapons-rar tn-weapons-rar--tier", interactDetail); pill.textContent = tier; pill.dataset.rarity = tier;
           interactDetail.append(det.slice(head.length));

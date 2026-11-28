@@ -864,7 +864,8 @@ function buildSunburstBazaar(): SunburstPoiData {
     B.add({ mat: "glow", lx: ox, ly: 16.0, lz: oz, w: w * 0.75, h: 1.5, d: d * 1.15, collide: false });
   }
   B.add({ mat: "terracotta", lx: 0, ly: 20.4, lz: -36, w: 9.6, h: 0.7, d: 9.6 }); // Sniper balcony deck!
-  for (const [px, pz, pw, pd] of [[0, -31.4, 9.6, 0.35], [0, -40.6, 9.6, 0.35], [4.6, -36, 0.35, 8.8], [-4.6, -36, 0.35, 8.8]]) {
+  // Split South parapet (lz = -31.4) with a wide 3.2 m central gap so the South exterior ladder tops out cleanly onto the balcony!
+  for (const [px, pz, pw, pd] of [[-3.2, -31.4, 3.2, 0.35], [3.2, -31.4, 3.2, 0.35], [0, -40.6, 9.6, 0.35], [4.6, -36, 0.35, 8.8], [-4.6, -36, 0.35, 8.8]]) {
     B.add({ mat: "adobe", lx: px, ly: 21.3, lz: pz, w: pw, h: 1.1, d: pd });
   }
   for (const sx of [-3.6, 3.6]) for (const sz of [-32.4, -39.6]) {
@@ -1118,7 +1119,7 @@ function buildDuneRefinery(): SunburstPoiData {
     B.add({ mat: "iron", lx: -24, ly: hy, lz: 30, w: 8.6, h: 0.35, d: 0.35, roll: 0.55, collide: false });
     B.add({ mat: "iron", lx: -24, ly: hy, lz: 38, w: 8.6, h: 0.35, d: 0.35, roll: -0.55, collide: false });
   }
-  B.add({ mat: "metal", lx: -24, ly: 12, lz: 34, w: 9.8, h: 0.42, d: 9.8 });
+  B.add({ mat: "metal", lx: -24, ly: 12, lz: 34, w: 10.6, h: 0.42, d: 10.6 });
   B.add({ mat: "gold", lx: -24, ly: 23.0, lz: 34, w: 8.6, h: 1.1, d: 8.6 });
   // Secondary Blazing Oil Flare Stack (20 m chimney with recessed burner nozzle & procedural GLSL fire plume!)
   B.add({ shape: "cyl", mat: "iron", lx: -40, ly: 9.5, lz: 22, w: 2.0, h: 19.0, d: 2.0 });
@@ -1147,6 +1148,7 @@ function buildDuneRefinery(): SunburstPoiData {
 
   B.chest(24, 0.3, -14, 0, true);
   B.chest(-16, 10.45, -10, 0, true);
+  B.chest(-24, 23.6, 34, 0, true);
   B.chest(24, 0.3, 26, Math.PI);
   B.chest(-24, 12.3, 34, 0);
   B.chest(-26, 12.5, -24, 0);
@@ -1278,7 +1280,7 @@ function buildCactusGulch(): SunburstPoiData {
   }
   B.add({ mat: "darkwood", lx: 0, ly: 5.5, lz: -31.6, w: 6.4, h: 0.28, d: 0.28, roll: 0.78, collide: false });
   B.add({ mat: "darkwood", lx: 0, ly: 5.5, lz: -36.4, w: 6.4, h: 0.28, d: 0.28, roll: -0.78, collide: false });
-  B.add({ mat: "timber", lx: 0, ly: 11.1, lz: -34, w: 7.6, h: 0.4, d: 7.6 });
+  B.add({ mat: "timber", lx: 0, ly: 11.1, lz: -34, w: 8.4, h: 0.4, d: 8.4 });
   B.add({ shape: "cyl", mat: "timber", lx: 0, ly: 13.6, lz: -34, w: 5.8, h: 4.8, d: 5.8 });
   for (const by of [12.3, 13.7, 15.1]) {
     B.add({ shape: "torus", mat: "iron", lx: 0, ly: by, lz: -34, w: 5.95, h: 0.35, d: 5.95, collide: false });
@@ -1303,7 +1305,7 @@ function buildCactusGulch(): SunburstPoiData {
   }
 
   B.chest(-21, 0.3, -6, Math.PI * 0.5, true);
-  B.chest(0, 11.35, -31.5, 0, true);
+  B.chest(3.55, 11.35, -34, -Math.PI * 0.5, true);
   B.chest(21, 0.3, -8, -Math.PI * 0.5);
   B.chest(21, 0.3, 18, -Math.PI * 0.5);
   B.chest(-21, 0.3, 20, Math.PI * 0.5);
@@ -1371,6 +1373,7 @@ function buildSolarSpire(): SunburstPoiData {
   B.helipad(40, 0, 28);
 
   B.chest(0, 10.1, 6.2, 0, true);
+  B.chest(0, 35.1, -1.8, 0, true); // Solar Spire 35 m golden summit reward!
   B.chest(0, 0.3, 40, Math.PI, true);
   B.chest(0, 5.2, 40, Math.PI);
   B.chest(-34, 0.3, 32, 0.5);
@@ -1418,7 +1421,7 @@ function buildMirageDocks(): SunburstPoiData {
   B.building({ lx: -16, ly: 1.5, lz: 15, w: 13, d: 10, h: 4.4, yaw: 0, wallMat: "plaster", trimMat: "sandstone", parapet: true, glass: true, dome: "turquoise", furnish: "shop" });
 
   // Striped Desert Lighthouse on East quay point (alternating plaster/crimson bands, iron gallery, glowing lantern & golden cupola!)
-  B.add({ shape: "cyl", mat: "sandstone", lx: 22, ly: 2.6, lz: -18, w: 8.0, h: 2.4, d: 8.0 });
+  B.add({ shape: "cyl", mat: "sandstone", lx: 22, ly: 2.6, lz: -18, w: 7.6, h: 2.4, d: 7.6 });
   B.add({ shape: "cyl", mat: "plaster", lx: 22, ly: 9.2, lz: -18, w: 6.4, h: 16.0, d: 6.4 });
   for (const by of [6.0, 10.6, 15.2]) {
     B.add({ shape: "cyl", mat: "crimson", lx: 22, ly: by, lz: -18, w: 6.52, h: 2.0, d: 6.52, collide: false });
@@ -1441,6 +1444,7 @@ function buildMirageDocks(): SunburstPoiData {
   B.helipad(-40, 0, -32);
 
   B.chest(-14, 1.8, -8, Math.PI * 0.5, true);
+  B.chest(25.1, 18.05, -18, -Math.PI * 0.5, true); // Lighthouse gallery sniper reward!
   B.chest(4, 1.6, 88, Math.PI, true);
   B.chest(30, 1.6, 88, Math.PI);
   B.chest(-16, 1.8, 15, 0);
@@ -1718,7 +1722,7 @@ function buildBoneRidge(): SunburstPoiData {
   for (const [wx, wz] of [[-1.9, -1.9], [1.9, -1.9], [-1.9, 1.9], [1.9, 1.9]]) {
     B.add({ mat: "darkwood", lx: 41 + wx, ly: 3.4, lz: 26 + wz, w: 0.42, h: 6.8, d: 0.42 });
   }
-  B.add({ mat: "timber", lx: 41, ly: 6.9, lz: 26, w: 5.4, h: 0.36, d: 5.4 });
+  B.add({ mat: "timber", lx: 41, ly: 6.9, lz: 26, w: 6.4, h: 0.36, d: 6.4 });
   B.add({ shape: "cyl", mat: "copper", lx: 41, ly: 8.9, lz: 26, w: 4.2, h: 3.6, d: 4.2 });
   B.add({ shape: "torus", mat: "iron", lx: 41, ly: 8.1, lz: 26, w: 4.35, h: 0.28, d: 4.35, collide: false });
   B.add({ shape: "torus", mat: "iron", lx: 41, ly: 9.7, lz: 26, w: 4.35, h: 0.28, d: 4.35, collide: false });
@@ -1879,20 +1883,30 @@ export const SUNBURST_UPDRAFT = {
   v: 42, edge: 3.5, fade: 40, kick: 16,
 } as const;
 
-/** Climbable Ladders on Sunburst Canyon landmarks (Minaret, Water Tower, Lighthouse, Refinery Derrick) */
+/** Climbable Ladders on Sunburst Canyon towers & landmarks (flush with outer deck lips — zero plinth/overhang blockers!) */
 export function sunburstLadders(): Climb[] {
   const mk = (x: number, z: number, y0: number, y1: number, nx: number, nz: number): Climb => ({
     kind: 0, x, z, y0, y1, nx, nz, ex: -nx, ez: -nz, off: 0.45, hw: 0.55,
   });
   return [
-    // Sunburst Bazaar Minaret South face (14 -> 34.5 m!)
-    mk(420, 120 - 36 + 3.65, 14, 34.5, 0, 1),
-    // Cactus Gulch Water Tower South face (11 -> 22.3 m!)
-    mk(160, 430 - 34 + 2.75, 11, 22.3, 0, 1),
-    // Mirage Docks Lighthouse South face (4.7 -> 20.9 m!)
-    mk(610 + 22, 420 - 18 + 3.25, 4.7, 20.9, 0, 1),
-    // Dune Refinery Derrick East face (16 -> 28.2 m!)
-    mk(490 - 24 + 4.3, -290 + 34, 16, 28.2, 1, 0),
+    // 1. Sunburst Bazaar Minaret Clocktower South face — flush with balcony outer edge (+4.82) & open parapet gap (14.0 -> 34.75 m)
+    mk(420, 120 - 36 + 4.82, 14.0, 34.75, 0, 1),
+    // 2. Cactus Gulch Water Tower South face — flush with widened 8.4×8.4 deck outer edge (+4.22) (11.0 -> 22.3 m)
+    mk(160, 430 - 34 + 4.22, 11.0, 22.3, 0, 1),
+    // 3. Mirage Docks Lighthouse South face — flush with 7.8 m gallery outer edge (+3.92), clear of 7.6 m plinth (4.7 -> 21.2 m)
+    mk(610 + 22, 420 - 18 + 3.92, 4.7, 21.2, 0, 1),
+    // 4. Dune Refinery Oil Derrick Lower East face — flush with 10.6×10.6 mid deck outer edge (+5.32) (16.0 -> 28.21 m)
+    mk(490 - 24 + 5.32, -290 + 34, 16.0, 28.21, 1, 0),
+    // 5. Dune Refinery Oil Derrick Upper North face — mid deck up to golden top sniper crown (28.21 -> 39.55 m)
+    mk(490 - 24, -290 + 34 - 4.32, 28.21, 39.55, 0, -1),
+    // 6. Solar Spire Central Tower South face — observation deck (42.04 m) up to golden summit deck (67.05 m)
+    mk(220, -560 + 4.22, 42.04, 67.05, 0, 1),
+    // 7. Bone Ridge Expedition Camp Water Tower South face — flush with 6.4×6.4 deck (+3.22) (18.0 -> 25.08 m)
+    mk(-740 + 41, -60 + 26 + 3.22, 18.0, 25.08, 0, 1),
+    // 8. Mesa Citadel NE Corner Bastion Watchtower South face (west of East wall) (56.0 -> 64.83 m)
+    mk(-520 + 34.4, -600 - 38 + 6.02, 56.0, 64.83, 0, 1),
+    // 9. Mesa Citadel SW Corner Bastion Watchtower East face (north of South wall) (56.0 -> 64.83 m)
+    mk(-520 - 38 + 6.02, -600 + 34.5, 56.0, 64.83, 1, 0),
   ];
 }
 

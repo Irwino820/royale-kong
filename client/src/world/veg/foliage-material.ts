@@ -681,11 +681,13 @@ const NORMAL_NOFLIP = THREE.ShaderChunk.normal_fragment_begin.replace("normal *=
 let keySeq = 0;
 
 export function foliageMaterial(o: FoliageOpts): FoliageMaterials {
+  const alphaTest = o.alphaTest ?? (o.translucency ? 0.5 : 0);
   const mat = new THREE.MeshStandardMaterial({
     map: o.map, color: o.color ?? 0xffffff,
     roughness: o.roughness ?? 0.55, metalness: o.metalness ?? 0,
     // opaque parts (bark, stems, nuts) never alpha-test: a discard in the shader costs the GPU its hidden-surface removal
-    alphaTest: o.alphaTest ?? (o.translucency ? 0.5 : 0), side: o.doubleSide === false ? THREE.FrontSide : THREE.DoubleSide,
+    alphaTest, side: o.doubleSide === false ? THREE.FrontSide : THREE.DoubleSide,
+    shadowSide: alphaTest === 0 ? THREE.FrontSide : null,
     vertexColors: true, envMapIntensity: o.envMapIntensity ?? 0.7,
     // (perf: no per-fragment aerial perspective — atmos' haze starts beyond ~250 m of optical depth and the dawn
     // mist beyond 180 m, while every veg MESH tier ends by ~120 m: the fog code was ~0.25 ms of pure cost at a jungle

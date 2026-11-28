@@ -277,12 +277,12 @@ void main() {
 }
 `;
 
-// ---------------------------------------------------------------- debris: leaves, twigs, pebbles and banana chunks
+// ---------------------------------------------------------------- debris: jungle leaves/twigs on Kong Island; desert sand wisps, tumbleweeds, scrub twigs & redrock grit on Sunburst Canyon
 // mode 0 (inside): a wrapped cube of flying debris around the camera; mode 1 (wall): swirling in front of the wall face
 export const DEBRIS_VERT = /* glsl */ `
 attribute vec4 aSeed;
 uniform vec3 uWind, uAnchor, uAlong, uOut;
-uniform float uTime, uAmt, uMode, uSpan;
+uniform float uTime, uAmt, uMode, uSpan, uDesert;
 varying vec2 vUvD;
 varying vec4 vCol;
 varying float vLit, vTy;
@@ -296,11 +296,19 @@ void main() {
   float ty = floor(aSeed.w * 4.0);
   vTy = ty;
   vec3 col; vec2 sz;
-  if (ty < 0.5) { col = vec3(0.075, 0.150, 0.030); sz = vec2(1.1, 0.55); }     // leaf
-  else if (ty < 1.5) { col = vec3(0.11, 0.07, 0.04); sz = vec2(1.0, 0.1); }     // twig
-  else if (ty < 2.5) { col = vec3(0.03, 0.026, 0.034); sz = vec2(0.24, 0.2); } // pebble
-  else if (aSeed.x < 0.5) { col = vec3(0.09, 0.17, 0.04); sz = vec2(1.4, 0.7); vTy = 0.0; } // big leaf
-  else { col = vec3(0.95, 0.72, 0.10); sz = vec2(0.62, 0.22); }                // banana chunk
+  if (uDesert > 0.5) {
+    if (ty < 0.5) { col = vec3(0.90, 0.64, 0.30); sz = vec2(1.15, 0.16); vTy = 0.0; }       // sleek golden sand-gust wisp
+    else if (ty < 1.5) { col = vec3(0.48, 0.31, 0.15); sz = vec2(0.88, 0.08); vTy = 1.0; }  // dry desert scrub twig
+    else if (ty < 2.5) { col = vec3(0.76, 0.35, 0.16); sz = vec2(0.24, 0.19); vTy = 2.0; }  // redrock sandstone grit
+    else if (aSeed.x < 0.5) { col = vec3(0.54, 0.37, 0.18); sz = vec2(0.88, 0.84); vTy = 4.0; } // gnarled dry tumbleweed
+    else { col = vec3(0.95, 0.72, 0.10); sz = vec2(0.62, 0.22); vTy = 3.0; }                // banana chunk
+  } else {
+    if (ty < 0.5) { col = vec3(0.075, 0.150, 0.030); sz = vec2(1.1, 0.55); }     // leaf
+    else if (ty < 1.5) { col = vec3(0.11, 0.07, 0.04); sz = vec2(1.0, 0.1); }     // twig
+    else if (ty < 2.5) { col = vec3(0.03, 0.026, 0.034); sz = vec2(0.24, 0.2); } // pebble
+    else if (aSeed.x < 0.5) { col = vec3(0.09, 0.17, 0.04); sz = vec2(1.4, 0.7); vTy = 0.0; } // big leaf
+    else { col = vec3(0.95, 0.72, 0.10); sz = vec2(0.62, 0.22); }                // banana chunk
+  }
   vec3 wp; float fade; float sp = 11.0 + aSeed.w * 16.0;
   if (uMode < 0.5) {
     float B = 34.0;
@@ -311,7 +319,7 @@ void main() {
     wp = cameraPosition + lp;
     vec3 e = abs(cellF - 0.5) * 2.0;
     fade = smoothstep(0.0, 0.22, (1.0 - e.x) * (1.0 - e.y) * (1.0 - e.z)) * smoothstep(4.5, 9.0, length(lp));
-    sz *= 0.6;   // many small streaking pieces, not a few giant leaves in front of the camera
+    sz *= 0.6;   // many small streaking pieces, not a few giant pieces in front of the camera
   } else {
     // a slab in front of the wall: spiral outward + along the wall, looping; scaled up (they read at 100-300 m)
     float life = fract(aSeed.x + uTime * (0.035 + 0.03 * aSeed.w));
@@ -320,8 +328,15 @@ void main() {
     float h = 4.0 + pow(aSeed.z, 1.3) * 300.0 + sin(life * 6.2831 + aSeed.x * 20.0) * 25.0 + life * 30.0;
     wp = uAnchor + uAlong * along + uOut * outw + vec3(0.0, h, 0.0);
     fade = smoothstep(0.0, 0.12, life) * smoothstep(1.0, 0.75, life);
-    sz *= 4.0 + 0.02 * length(uAnchor + uAlong * along + uOut * outw - cameraPosition);
-    if (aSeed.x > 0.2) { col = vec3(0.95, 0.72, 0.10); vTy = 3.0; sz = vec2(0.62, 0.22) * 9.0; }   // mostly bananas out of the wall
+    float wallScale = 4.0 + 0.02 * length(uAnchor + uAlong * along + uOut * outw - cameraPosition);
+    if (uDesert > 0.5) {
+      if (aSeed.x > 0.48) { col = vec3(0.95, 0.72, 0.10); vTy = 3.0; sz = vec2(0.62, 0.22) * 9.0; }               // golden bananas
+      else if (aSeed.x > 0.22) { col = vec3(0.90, 0.65, 0.32); vTy = 0.0; sz = vec2(2.4, 0.30) * wallScale; }     // sleek swirling sand plumes
+      else { col = vec3(0.52, 0.35, 0.17); vTy = 4.0; sz = vec2(0.92, 0.88) * (wallScale * 1.15); }               // tangled dry tumbleweeds
+    } else {
+      sz *= wallScale;
+      if (aSeed.x > 0.2) { col = vec3(0.95, 0.72, 0.10); vTy = 3.0; sz = vec2(0.62, 0.22) * 9.0; }   // mostly bananas out of the wall
+    }
     sp = 60.0;
   }
   vCol = vec4(col, fade * uAmt);
@@ -338,15 +353,34 @@ void main() {
 `;
 
 export const DEBRIS_FRAG = /* glsl */ `
+uniform float uDesert;
 varying vec2 vUvD;
 varying vec4 vCol;
 varying float vLit, vTy;
 void main() {
   vec2 q = vUvD * 2.0 - 1.0;
   float w = 1.0 - q.x * q.x;                                        // pointed leaf / chunk silhouette
-  float m = vTy > 2.5 ? w * 0.9 - abs(q.y + 0.55 - 0.75 * q.x * q.x) * 2.2   // banana crescent
-                      : w * w - abs(q.y) * 1.05;
-  float a = vCol.a * smoothstep(0.0, 0.15, m);
+  float a;
+  if (uDesert > 0.5 && vTy > 3.5) {
+    // gnarled dry desert tumbleweed: open see-through web of crisscrossing twigs
+    float r = length(q);
+    float ang = atan(q.y, q.x);
+    float edge = 0.84 + 0.11 * sin(ang * 3.0 + 1.1) + 0.06 * cos(ang * 7.0);
+    float s1 = abs(sin((q.x * 3.6 + q.y * 2.1) * 3.14159));
+    float s2 = abs(sin((q.x * 2.2 - q.y * 3.7) * 3.14159));
+    float s3 = abs(sin((r * 4.0 + ang * 0.65) * 3.14159));
+    float twig = 1.0 - smoothstep(0.14, 0.32, min(min(s1, s2), s3));
+    float core = smoothstep(0.38, 0.14, r) * 0.85;
+    a = vCol.a * smoothstep(edge, edge - 0.09, r) * max(twig, core);
+  } else if (uDesert > 0.5 && vTy < 0.5) {
+    // sleek windblown golden sand gust: tapered curved dust streak
+    float gust = max(0.0, 1.0 - q.x * q.x) * max(0.0, 1.0 - abs(q.y + 0.22 * sin(q.x * 3.2)) * 1.35);
+    a = vCol.a * pow(gust, 1.35) * 0.58;
+  } else {
+    float m = vTy > 2.5 ? w * 0.9 - abs(q.y + 0.55 - 0.75 * q.x * q.x) * 2.2   // banana crescent
+                        : w * w - abs(q.y) * 1.05;
+    a = vCol.a * smoothstep(0.0, 0.15, m);
+  }
   if (a < 0.02) discard;
   gl_FragColor = vec4(vCol.rgb * vLit, a);
   #include <tonemapping_fragment>

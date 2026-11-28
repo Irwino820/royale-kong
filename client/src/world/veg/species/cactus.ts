@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { mulberry32 } from "../../../../../shared/world/noise";
 import { cactusShape, type CactusArm } from "../../../../../shared/world/veg-scatter";
-import { curveFrames, tube, finalize, mergeAll } from "../geo";
+import { curveFrames, tube, finalize, mergeAll, type Frame } from "../geo";
 import { foliageMaterial, type FoliageMaterials } from "../foliage-material";
 import { tex } from "../paint";
 import type { Species, SpeciesPart } from "./types";
@@ -86,9 +86,9 @@ function cactusSkin(): CactusSkin {
       hbuf[y * W + x] = hVal;
 
       // Rich stylized desert jade-green: sunlit waxy sage on crests, deep olive-teal in pleats
-      const r = clamp01(0.18 + ridge * 0.27 + band * 0.6 + fine);
-      const g = clamp01(0.32 + ridge * 0.36 + band * 0.8 + fine);
-      const b = clamp01(0.17 + ridge * 0.16 + band * 0.35 + fine * 0.6);
+      const r = clamp01(0.14 + ridge * 0.32 + band * 0.6 + fine);
+      const g = clamp01(0.27 + ridge * 0.42 + band * 0.8 + fine);
+      const b = clamp01(0.14 + ridge * 0.19 + band * 0.35 + fine * 0.6);
       const k = (y * W + x) * 4;
       d[k] = Math.round(r * 255);
       d[k + 1] = Math.round(g * 255);
@@ -147,7 +147,7 @@ function cactusSkin(): CactusSkin {
 
   skinCache = {
     map: tex(c, { srgb: true, repeat: true, aniso: 8 }),
-    normalMap: makeNormalFromHeight(hbuf, W, H, 2.4),
+    normalMap: makeNormalFromHeight(hbuf, W, H, 3.4),
   };
   return skinCache;
 }
@@ -252,7 +252,7 @@ function materials(): CactusMats {
     saguaro: foliageMaterial({
       map: sk.map,
       normalMap: sk.normalMap,
-      normalScale: 1.0,
+      normalScale: 1.38,
       color: new THREE.Color(1.04, 1.07, 0.94),
       roughness: 0.78,
       specK: 0.35,
@@ -263,7 +263,7 @@ function materials(): CactusMats {
       fill: 0.24,
       wrap: 0.32,
       shadowLift: 0.36,
-      doubleSide: false,
+      doubleSide: true,
     }),
     // Opaque plump waxy succulent paddles / barrel globes / agave rosettes
     succulent: foliageMaterial({
@@ -280,7 +280,7 @@ function materials(): CactusMats {
       fill: 0.26,
       wrap: 0.36,
       shadowLift: 0.40,
-      doubleSide: false,
+      doubleSide: true,
     }),
     // Vibrant opaque desert blossoms & crimson prickly-pear fruits (tunas)
     bloom: foliageMaterial({
@@ -303,69 +303,106 @@ function materials(): CactusMats {
 
 // ============================================================================ SCULPTED FLUTED COLUMN HELPER
 
-/** Builds a fluted cactus stem or curving elbow arm with rounded dome tip, pinched base collar (for arms)
- *  or corked woody desert root base (for main trunks), and per-rib crevice AO baked into vertex color. */
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Non-uniformly samples a Catmull-Rom curve at explicit `us` ∈ [0..1] with parallel-transported frames.
+ *  Concentrates rings at the root flare, elbow bends, and hemispherical dome cap while spanning straight shafts
+ *  in just a few tall smooth quads (~65-75 % fewer triangles with an even smoother silhouette). */
+function sampledFrames(pts: THREE.Vector3[], us: readonly number[], tension = 0.5): Frame[] {
+  const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", tension);
+  const out: Frame[] = [];
+  let d = 0;
+  let prev: THREE.Vector3 | null = null;
+  let sPrev: THREE.Vector3 | null = null;
+  for (let i = 0; i < us.length; i++) {
+    const u = us[i];
+    const p = curve.getPoint(u);
+    const t = curve.getTangent(u).normalize();
+    if (prev) d += p.distanceTo(prev);
+    prev = p;
+    let s: THREE.Vector3;
+    if (!sPrev) {
+      s = new THREE.Vector3().crossVectors(UP, t);
+      if (s.lengthSq() < 1e-6) s.set(1, 0, 0).sub(t.clone().multiplyScalar(t.x));
+    } else s = sPrev.clone().sub(t.clone().multiplyScalar(sPrev.dot(t)));
+    if (s.lengthSq() < 1e-10) s = new THREE.Vector3().crossVectors(UP, t);
+    s.normalize();
+    sPrev = s;
+    const n = new THREE.Vector3().crossVectors(t, s).normalize();
+    out.push({ p, t, s, n, d });
+  }
+  return out;
+}
+
+const MAIN_U_HI = [0, 0.08, 0.24, 0.52, 0.78, 0.89, 0.94, 0.98, 1.0] as const;
+const MAIN_U_LO = [0, 0.16, 0.54, 0.88, 0.955, 1.0] as const;
+const ARM_U_HI = [0, 0.14, 0.28, 0.44, 0.64, 0.86, 0.935, 0.978, 1.0] as const;
+const ARM_U_LO = [0, 0.24, 0.52, 0.88, 1.0] as const;
+const PIPE_U_HI = [0, 0.14, 0.40, 0.68, 0.88, 0.94, 0.98, 1.0] as const;
+const PIPE_U_LO = [0, 0.30, 0.72, 0.92, 1.0] as const;
+
+/** Builds a smooth normal-mapped ribbed cactus column or curving elbow arm with rounded dome tip, pinched base collar
+ *  (for arms) or corked woody desert root base (for main trunks). All 12 vertical pleats are carried cleanly by the
+ *  512×512 normal map + albedo so 10–12 radial sides read identically to 24 with ~70 % fewer polygons. */
 function buildFlutedColumn(
   pts: THREE.Vector3[],
   opts: {
     baseR: number;
     tipR: number;
-    ribs: number;
     radial: number;
-    segs: number;
+    us: readonly number[];
     isArm?: boolean;
     bend?: number;
     phase?: number;
     tone?: [number, number, number];
   },
 ): THREE.BufferGeometry {
-  const frames = curveFrames(pts, opts.segs, 0.5);
-  const ribs = opts.ribs;
-  const ribAmp = opts.radial >= 20 ? 0.13 : 0.10;
+  const us = opts.us;
+  const frames = sampledFrames(pts, us, 0.5);
+  const lastI = us.length - 1;
   const tone = opts.tone ?? [1, 1, 1];
+  const uOf = (t: number) => us[Math.round(t * lastI)];
 
   return tube(frames, {
     radial: opts.radial,
     uRepeat: 1,
     v: (_t, d) => d * 0.52,
-    radius: (t, ang) => {
-      // Base taper / flare
+    radius: (t) => {
+      const u = uOf(t);
       let r: number;
       if (opts.isArm) {
         // Pinched organic joint where the arm sprouts from the trunk, swelling cleanly along the upright shaft
-        const pinch = 0.58 + 0.42 * smooth(0.0, 0.22, t);
-        const swell = 1.0 + 0.12 * Math.sin(smooth(0.18, 0.88, t) * Math.PI);
-        r = (opts.baseR * (1 - t) + opts.tipR * t) * pinch * swell;
+        const pinch = 0.58 + 0.42 * smooth(0.0, 0.22, u);
+        const swell = 1.0 + 0.12 * Math.sin(smooth(0.18, 0.88, u) * Math.PI);
+        r = (opts.baseR * (1 - u) + opts.tipR * u) * pinch * swell;
       } else {
         // Main column: slight woody root collar flare near y=0, graceful barrel swell mid-height
-        const rootFlare = 1.0 + 0.14 * Math.pow(1 - smooth(0.0, 0.14, t), 2);
-        const swell = 1.0 + 0.10 * Math.sin(smooth(0.08, 0.88, t) * Math.PI);
-        r = (opts.baseR * (1 - t) + opts.tipR * t) * rootFlare * swell;
+        const rootFlare = 1.0 + 0.14 * Math.pow(1 - smooth(0.0, 0.14, u), 2);
+        const swell = 1.0 + 0.10 * Math.sin(smooth(0.08, 0.88, u) * Math.PI);
+        r = (opts.baseR * (1 - u) + opts.tipR * u) * rootFlare * swell;
       }
       // Smooth hemispherical dome cap over the last 11 % of arc length (no flat cylinder tops!)
-      if (t > 0.89) {
-        const u = clamp01((t - 0.89) / 0.11);
-        const dome = Math.sqrt(Math.max(0.008, 1 - u * u));
+      if (u > 0.89) {
+        const du = clamp01((u - 0.89) / 0.11);
+        const dome = Math.sqrt(Math.max(0.008, 1 - du * du));
         r *= dome;
       }
-      // True 3D geometric flutes fading gently into the apex dimple
-      const fluteFade = 1 - smooth(0.92, 1.0, t);
-      const flute = 1 + ribAmp * fluteFade * Math.cos(ang * ribs);
-      return r * flute;
+      return r * 1.04;
     },
-    color: (t, ang) => {
-      const flute = Math.cos(ang * ribs);
-      // Strong crevice AO in each vertical pleat so ribs pop crisply at every distance & in impostors
-      const ribShade = 0.80 + 0.23 * (flute * 0.5 + 0.5);
-      // Slight dusty woody corking near ground root collar on main stems
-      const cork = opts.isArm ? 0 : (1 - smooth(0.03, 0.16, t));
-      const tipSun = 1.0 + 0.12 * smooth(0.78, 1.0, t);
-      const cr = (tone[0] * (1 - cork * 0.12) + cork * 0.20) * ribShade * tipSun;
-      const cg = (tone[1] * (1 - cork * 0.22) + cork * 0.11) * ribShade * tipSun;
-      const cb = (tone[2] * (1 - cork * 0.28) + cork * 0.06) * ribShade * tipSun;
+    color: (t) => {
+      const u = uOf(t);
+      // Slight dusty woody corking near ground root collar on main stems + sunlit crown lift
+      const cork = opts.isArm ? 0 : (1 - smooth(0.03, 0.16, u));
+      const tipSun = 1.0 + 0.12 * smooth(0.78, 1.0, u);
+      const cr = (tone[0] * (1 - cork * 0.12) + cork * 0.20) * tipSun;
+      const cg = (tone[1] * (1 - cork * 0.22) + cork * 0.11) * tipSun;
+      const cb = (tone[2] * (1 - cork * 0.28) + cork * 0.06) * tipSun;
       return [cr, cg, cb];
     },
-    bend: (t) => (opts.bend ?? 0.35) * t * t,
+    bend: (t) => {
+      const u = uOf(t);
+      return (opts.bend ?? 0.35) * u * u;
+    },
     phase: opts.phase ?? 0,
     capTop: true,
   });
@@ -398,17 +435,17 @@ function armCurvePoints(stemPts: THREE.Vector3[], arm: CactusArm): THREE.Vector3
   ];
 }
 
-/** Small sculpted cluster of desert cactus crown blossoms at `tip` (warm creamy-gold or coral-magenta petals). */
+/** Small sculpted cluster of desert cactus crown blossoms at `tip` (8-tri octahedra — 4.5× lighter than dodecahedra, identical silhouette). */
 function crownBlossoms(tip: THREE.Vector3, r: number, count: number, color: [number, number, number], rnd: () => number): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2 + rnd() * 0.45;
     const rad = r * (0.24 + rnd() * 0.26);
-    const sz = 0.075 + rnd() * 0.038;
-    const g = new THREE.DodecahedronGeometry(sz, 0);
-    g.scale(1.0, 0.78, 1.0);
+    const sz = 0.085 + rnd() * 0.04;
+    const g = new THREE.OctahedronGeometry(sz, 0);
+    g.scale(1.05, 0.78, 1.05);
     g.rotateY(a);
-    g.translate(tip.x + Math.cos(a) * rad, tip.y - 0.06 + rnd() * 0.04, tip.z - Math.sin(a) * rad);
+    g.translate(tip.x + Math.cos(a) * rad, tip.y - 0.05 + rnd() * 0.04, tip.z - Math.sin(a) * rad);
     const bright = 0.90 + rnd() * 0.14;
     out.push(finalize(g, { color: [color[0] * bright, color[1] * bright, color[2] * bright], bend: 0.32, phase: rnd() * 6.28 }));
   }
@@ -417,7 +454,8 @@ function crownBlossoms(tip: THREE.Vector3, r: number, count: number, color: [num
 
 /** Sculpted ribbed golden barrel cactus globe (used both solo in clusters and as companion at hero saguaro foot). */
 function buildBarrelGlobe(cx: number, cy: number, cz: number, rx: number, ry: number, segs: number, ribs: number): { body: THREE.BufferGeometry; crown: THREE.BufferGeometry } {
-  const g = new THREE.SphereGeometry(1, segs, Math.max(8, Math.round(segs * 0.6)));
+  const lat = Math.max(5, Math.round(segs * 0.56));
+  const g = new THREE.SphereGeometry(1, segs, lat);
   const pos = g.attributes.position as THREE.BufferAttribute;
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -440,8 +478,8 @@ function buildBarrelGlobe(cx: number, cy: number, cz: number, rx: number, ry: nu
   g.computeVertexNormals();
   const body = finalize(g, { bend: 0.04 });
 
-  // Fuzzy golden-yellow woolly spine crown sitting in the apex dimple
-  const cr = new THREE.CylinderGeometry(rx * 0.34, rx * 0.22, ry * 0.16, Math.max(8, segs >> 1));
+  // Fuzzy golden-yellow woolly spine crown sitting in the apex dimple (compact 6-sided cap)
+  const cr = new THREE.CylinderGeometry(rx * 0.34, rx * 0.22, ry * 0.16, Math.max(5, Math.min(7, segs >> 1)));
   cr.translate(cx, cy + ry * 1.73, cz);
   const crown = finalize(cr, { color: [1.18, 0.96, 0.34], bend: 0.05 });
   return { body, crown };
@@ -458,10 +496,8 @@ export function buildCactus(variant: number): Species {
   const buildTier = (hi: boolean): { body: THREE.BufferGeometry; blooms: THREE.BufferGeometry } => {
     const bodyParts: THREE.BufferGeometry[] = [];
     const bloomParts: THREE.BufferGeometry[] = [];
-    const radial = hi ? 24 : 12;
-    const ribs = hi ? 12 : 6;
-    const mainSegs = hi ? 16 : 9;
-    const armSegs = hi ? 12 : 7;
+    const mainRadial = hi ? 12 : 7;
+    const armRadial = hi ? 10 : 6;
 
     // Slight variant tone differences (warm Sonoran sage vs rich emerald jade)
     const tone: [number, number, number] =
@@ -481,7 +517,7 @@ export function buildCactus(variant: number): Species {
         const st = shape.stems[s];
         const pts = st.pts.map(([x, y, z]) => new THREE.Vector3(x, y, z));
         bodyParts.push(buildFlutedColumn(pts, {
-          baseR: st.r0, tipR: st.r0 * 0.84, ribs: hi ? 10 : 6, radial: hi ? 20 : 10, segs: hi ? 13 : 7,
+          baseR: st.r0, tipR: st.r0 * 0.84, radial: armRadial, us: hi ? PIPE_U_HI : PIPE_U_LO,
           bend: 0.4, phase: s * 1.1, tone,
         }));
         if (hi) {
@@ -493,10 +529,10 @@ export function buildCactus(variant: number): Species {
       // Main sculpted saguaro column
       const mainPts = shape.pts.map(([x, y, z]) => new THREE.Vector3(x, y, z));
       bodyParts.push(buildFlutedColumn(mainPts, {
-        baseR: shape.r0, tipR: shape.r0 * 0.82, ribs, radial, segs: mainSegs, bend: 0.32, phase: v * 0.9, tone,
+        baseR: shape.r0, tipR: shape.r0 * 0.82, radial: mainRadial, us: hi ? MAIN_U_HI : MAIN_U_LO, bend: 0.32, phase: v * 0.9, tone,
       }));
       if (hi) {
-        bloomParts.push(...crownBlossoms(mainPts[mainPts.length - 1], shape.r0 * 0.85, 5, bloomColor, rnd));
+        bloomParts.push(...crownBlossoms(mainPts[mainPts.length - 1], shape.r0 * 0.85, 4, bloomColor, rnd));
       }
 
       // Sweeping U-curved elbow arms
@@ -504,7 +540,7 @@ export function buildCactus(variant: number): Species {
         const arm = shape.arms[a];
         const aPts = armCurvePoints(mainPts, arm);
         bodyParts.push(buildFlutedColumn(aPts, {
-          baseR: arm.r, tipR: arm.r * 0.84, ribs: hi ? 10 : 6, radial: hi ? 20 : 10, segs: armSegs,
+          baseR: arm.r, tipR: arm.r * 0.84, radial: armRadial, us: hi ? ARM_U_HI : ARM_U_LO,
           isArm: true, bend: 0.45, phase: a * 1.7 + v, tone,
         }));
         if (hi && a < 3) {
@@ -522,13 +558,13 @@ export function buildCactus(variant: number): Species {
           new THREE.Vector3(0.78, 2.25, 0.39),
         ];
         bodyParts.push(buildFlutedColumn(pupPts, {
-          baseR: 0.24, tipR: 0.20, ribs: hi ? 10 : 6, radial: hi ? 16 : 8, segs: hi ? 8 : 5,
+          baseR: 0.24, tipR: 0.20, radial: hi ? 8 : 6, us: hi ? PIPE_U_LO : MAIN_U_LO,
           bend: 0.2, phase: 2.3, tone,
         }));
       } else if (v === 4) {
-        const bg = buildBarrelGlobe(0.86, -0.05, 0.48, 0.48, 0.44, hi ? 20 : 10, hi ? 12 : 6);
+        const bg = buildBarrelGlobe(0.86, -0.05, 0.48, 0.48, 0.44, hi ? 12 : 8, hi ? 6 : 4);
         bodyParts.push(bg.body);
-        bloomParts.push(bg.crown);
+        if (hi) bloomParts.push(bg.crown);
       }
     }
 
@@ -544,9 +580,8 @@ export function buildCactus(variant: number): Species {
     { name: "saguaro", mats: m.saguaro, lod0: t0.body, lod1: t1.body, shadow: true },
   ];
   if (t0.blooms.attributes.position && t0.blooms.attributes.position.count > 0) {
-    // Keep a small blossom cap on LOD1 too (or minimal triangle) so LOD0/LOD1 part indices stay identical
-    const b1 = t1.blooms.attributes.position && t1.blooms.attributes.position.count > 0 ? t1.blooms : t0.blooms;
-    parts.push({ name: "bloom", mats: m.bloom, lod0: t0.blooms, lod1: b1, shadow: false });
+    // Tiny 8 cm crown blossoms are sub-pixel beyond 34 m: empty LOD1 skips drawing them completely (matches palm.ts coconuts)
+    parts.push({ name: "bloom", mats: m.bloom, lod0: t0.blooms, lod1: new THREE.BufferGeometry(), shadow: false });
   }
 
   const h = shape.h;
@@ -562,8 +597,8 @@ export function buildCactus(variant: number): Species {
     radius,
     center,
     boundR,
-    lod0: 55,
-    lod1: 160,
+    lod0: 34,
+    lod1: 95,
     impostor: true,
     shadow: true,
   };
@@ -573,7 +608,7 @@ export function buildCactus(variant: number): Species {
 
 /** Builds one sculpted plump obovate Nopal (Prickly Pear) cactus paddle pivoted at its base neck. */
 function makeNopalPaddle(w: number, h: number, thick: number, segs: number, tone: [number, number, number]): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(0.5, segs, Math.max(6, Math.round(segs * 0.7)));
+  const g = new THREE.SphereGeometry(0.5, segs, Math.max(4, Math.round(segs * 0.72)));
   const pos = g.attributes.position as THREE.BufferAttribute;
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
@@ -604,15 +639,15 @@ export function buildPricklyPear(variant: number): Species {
 
     if (v === 0) {
       // Variant 0: Sculpted Nopal / Prickly Pear — branching tiers of plump fleshy paddles + magenta tunas & yellow blooms!
-      const segs = hi ? 12 : 7;
+      const segs = hi ? 7 : 5;
       const baseCount = 4;
       for (let b = 0; b < baseCount; b++) {
         const ba = (b / baseCount) * Math.PI * 2 + (rnd() - 0.5) * 0.45;
-        const bw = 0.52 + rnd() * 0.14;
-        const bh = 0.70 + rnd() * 0.16;
+        const bw = 0.55 + rnd() * 0.14;
+        const bh = 0.72 + rnd() * 0.16;
         const bTilt = 0.25 + rnd() * 0.22;
         const bx = Math.cos(ba) * 0.24, bz = -Math.sin(ba) * 0.24;
-        const p1 = makeNopalPaddle(bw, bh, 0.17, segs, [0.84, 0.96, 0.80]);
+        const p1 = makeNopalPaddle(bw, bh, 0.18, segs, [0.84, 0.96, 0.80]);
         const m1 = new THREE.Matrix4().compose(
           new THREE.Vector3(bx, -0.08, bz),
           new THREE.Quaternion().setFromEuler(new THREE.Euler(bTilt, ba + (rnd() - 0.5) * 0.4, (rnd() - 0.5) * 0.2, "YXZ")),
@@ -621,14 +656,14 @@ export function buildPricklyPear(variant: number): Species {
         p1.applyMatrix4(m1);
         bodyParts.push(p1);
 
-        // Compute top rim of tier-1 paddle in local space to sprout 2-3 tier-2 paddles
+        // Compute top rim of tier-1 paddle in local space to sprout 2 tier-2 paddles
         const top1 = new THREE.Vector3(0, bh * 0.88, 0).applyMatrix4(m1);
-        const kids = hi ? 2 + (b % 2) : 2;
+        const kids = 2;
         for (let k = 0; k < kids; k++) {
-          const side = kids === 1 ? 0 : (k / (kids - 1) - 0.5) * 1.1;
-          const kw = 0.44 + rnd() * 0.12;
-          const kh = 0.62 + rnd() * 0.14;
-          const p2 = makeNopalPaddle(kw, kh, 0.14, segs, [0.96, 1.08, 0.86]);
+          const side = (k - 0.5) * 1.1;
+          const kw = 0.47 + rnd() * 0.12;
+          const kh = 0.65 + rnd() * 0.14;
+          const p2 = makeNopalPaddle(kw, kh, 0.15, segs, [0.96, 1.08, 0.86]);
           const q2 = new THREE.Quaternion().setFromEuler(new THREE.Euler(
             bTilt + 0.1 + (rnd() - 0.5) * 0.35,
             ba + side * 0.9 + (rnd() - 0.5) * 0.4,
@@ -639,18 +674,20 @@ export function buildPricklyPear(variant: number): Species {
           p2.applyMatrix4(m2);
           bodyParts.push(p2);
 
-          // Top tier-2 paddle with bright ruby-magenta tunas (prickly pear fruits) or golden-yellow cactus bloom!
+          // Top tier-2 paddle with bright ruby-magenta tunas (prickly pear fruits) or golden-yellow cactus bloom (8-tri octahedra)
           const top2 = new THREE.Vector3(0, kh * 0.95, 0).applyMatrix4(m2);
-          const isFlower = rnd() < 0.35;
-          const fg = isFlower ? new THREE.DodecahedronGeometry(0.11, 0) : new THREE.SphereGeometry(0.085, 7, 6);
-          if (!isFlower) fg.scale(0.85, 1.35, 0.85);
-          fg.translate(top2.x, top2.y + 0.03, top2.z);
-          const fcol: [number, number, number] = isFlower ? [1.22, 1.02, 0.18] : [1.18, 0.22, 0.42];
-          bloomParts.push(finalize(fg, { color: fcol, bend: 0.18 }));
+          if (hi) {
+            const isFlower = rnd() < 0.35;
+            const fg = new THREE.OctahedronGeometry(isFlower ? 0.115 : 0.09, 0);
+            if (!isFlower) fg.scale(0.85, 1.35, 0.85);
+            fg.translate(top2.x, top2.y + 0.03, top2.z);
+            const fcol: [number, number, number] = isFlower ? [1.22, 1.02, 0.18] : [1.18, 0.22, 0.42];
+            bloomParts.push(finalize(fg, { color: fcol, bend: 0.18 }));
+          }
 
           // Occasional 3rd-tier young paddle for rich organic asymmetry
           if (hi && k === 0 && (b & 1) === 0) {
-            const p3 = makeNopalPaddle(0.36, 0.48, 0.12, 8, [1.05, 1.15, 0.88]);
+            const p3 = makeNopalPaddle(0.38, 0.50, 0.13, 6, [1.05, 1.15, 0.88]);
             const m3 = new THREE.Matrix4().compose(
               top2,
               new THREE.Quaternion().setFromEuler(new THREE.Euler(0.18, ba + 0.4, (rnd() - 0.5) * 0.5, "YXZ")),
@@ -663,26 +700,24 @@ export function buildPricklyPear(variant: number): Species {
       }
     } else if (v === 1) {
       // Variant 1: Golden Barrel Cactus Cluster — 1 hero ribbed globe + 3 nestled desert pups with golden crowns!
-      const segs = hi ? 24 : 12;
-      const ribs = hi ? 14 : 7;
-      const specs: Array<[number, number, number, number]> = [
-        [0.0, 0.0, 0.68, 0.62],
-        [0.82, 0.34, 0.44, 0.42],
-        [-0.72, 0.46, 0.48, 0.46],
-        [-0.22, -0.78, 0.38, 0.36],
+      const specs: Array<[number, number, number, number, number, number]> = [
+        [0.0, 0.0, 0.68, 0.62, hi ? 14 : 8, hi ? 7 : 4],
+        [0.82, 0.34, 0.44, 0.42, hi ? 12 : 7, hi ? 6 : 4],
+        [-0.72, 0.46, 0.48, 0.46, hi ? 12 : 7, hi ? 6 : 4],
+        [-0.22, -0.78, 0.38, 0.36, hi ? 10 : 6, hi ? 5 : 3],
       ];
-      for (const [gx, gz, rx, ry] of specs) {
+      for (const [gx, gz, rx, ry, segs, ribs] of specs) {
         const bg = buildBarrelGlobe(gx, -0.06, gz, rx, ry, segs, ribs);
         bodyParts.push(bg.body);
-        bloomParts.push(bg.crown);
+        if (hi) bloomParts.push(bg.crown);
       }
     } else {
-      // Variant 2: Sculpted Desert Agave / Century Plant — 22 thick curved blue-sage sword leaves in a Fibonacci rosette!
-      const nLeaves = hi ? 22 : 12;
+      // Variant 2: Sculpted Desert Agave / Century Plant — 16 broad curved blue-sage sword leaves in a Fibonacci rosette!
+      const nLeaves = hi ? 16 : 10;
       for (let i = 0; i < nLeaves; i++) {
         const frac = i / nLeaves; // 0 = inner upright heart, 1 = outer sweeping rosette blades
         const ang = i * 2.39996323;
-        const len = 0.72 + frac * 1.05;
+        const len = 0.74 + frac * 1.06;
         const pitch = 0.22 + frac * 0.92;
         const dx = Math.cos(ang), dz = -Math.sin(ang);
         const pts = [
@@ -691,12 +726,12 @@ export function buildPricklyPear(variant: number): Species {
           new THREE.Vector3(dx * len * 0.76, Math.cos(pitch) * len * 0.68 + 0.08, dz * len * 0.76),
           new THREE.Vector3(dx * len, Math.max(0.08, Math.cos(pitch) * len * 0.62 - frac * 0.12), dz * len),
         ];
-        const frames = curveFrames(pts, hi ? 6 : 4, 0.5);
+        const frames = curveFrames(pts, hi ? 4 : 3, 0.5);
         // Sculpted fleshy V-trough triangular sword blade tapering to a sharp terminal spine
         const g = tube(frames, {
-          radial: hi ? 6 : 4,
+          radial: hi ? 4 : 3,
           radius: (t, a) => {
-            const w = (0.14 - frac * 0.02) * (1 - Math.pow(t, 1.4) * 0.92);
+            const w = (0.16 - frac * 0.02) * (1 - Math.pow(t, 1.4) * 0.92);
             // Flatten vertically so each agave leaf is a broad thick fleshy sword
             const flat = 0.45 + 0.55 * Math.abs(Math.cos(a));
             return Math.max(0.012, w * flat);
@@ -717,9 +752,11 @@ export function buildPricklyPear(variant: number): Species {
         bodyParts.push(g);
       }
       // Small bright cream desert flower stalk bud emerging from center of the rosette
-      const bud = new THREE.ConeGeometry(0.14, 0.45, 7);
-      bud.translate(0, 0.55, 0);
-      bloomParts.push(finalize(bud, { color: [1.14, 1.04, 0.52], bend: 0.06 }));
+      if (hi) {
+        const bud = new THREE.ConeGeometry(0.14, 0.45, 5);
+        bud.translate(0, 0.55, 0);
+        bloomParts.push(finalize(bud, { color: [1.14, 1.04, 0.52], bend: 0.06 }));
+      }
     }
 
     return {
@@ -734,8 +771,7 @@ export function buildPricklyPear(variant: number): Species {
     { name: "succulent", mats: m.succulent, lod0: t0.body, lod1: t1.body, shadow: false },
   ];
   if (t0.blooms.attributes.position && t0.blooms.attributes.position.count > 0) {
-    const b1 = t1.blooms.attributes.position && t1.blooms.attributes.position.count > 0 ? t1.blooms : t0.blooms;
-    parts.push({ name: "bloom", mats: m.bloom, lod0: t0.blooms, lod1: b1, shadow: false });
+    parts.push({ name: "bloom", mats: m.bloom, lod0: t0.blooms, lod1: new THREE.BufferGeometry(), shadow: false });
   }
 
   const h = v === 0 ? 1.9 : v === 1 ? 1.4 : 1.5;
@@ -751,8 +787,8 @@ export function buildPricklyPear(variant: number): Species {
     radius,
     center,
     boundR,
-    lod0: 34,
-    lod1: 105,
+    lod0: 22,
+    lod1: 62,
     impostor: true,
     shadow: false,
   };

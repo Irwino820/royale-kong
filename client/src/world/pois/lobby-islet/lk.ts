@@ -33,10 +33,14 @@ export const TINT = { rope: "#ffffff", iron: "#4a4642", steel: "#c8ccd0", black:
 
 // ------------------------------------------------------------------------------------------------ materials
 export function makeMaterials(at: AtlasSet): Record<string, THREE.Material> {
-  const std = (t: AtlasSet["A"]["tex"], o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({
-    map: t.map, normalMap: t.normalMap, roughnessMap: t.ormMap, metalnessMap: t.ormMap, aoMap: t.ormMap, aoMapIntensity: 0.85,
-    vertexColors: true, roughness: 1, metalness: 1, ...o,
-  });
+  const std = (t: AtlasSet["A"]["tex"], o: THREE.MeshStandardMaterialParameters = {}) => {
+    const m = new THREE.MeshStandardMaterial({
+      map: t.map, normalMap: t.normalMap, roughnessMap: t.ormMap, metalnessMap: t.ormMap, aoMap: t.ormMap, aoMapIntensity: 0.85,
+      vertexColors: true, roughness: 1, metalness: 1, ...o,
+    });
+    if (!m.transparent && !m.polygonOffset) { m.side = THREE.DoubleSide; m.shadowSide = THREE.FrontSide; }
+    return m;
+  };
   const A = std(at.A.tex); A.name = "lobby-A";
   const B = std(at.B.tex); B.name = "lobby-B";
   const Bcut = std(at.B.tex, { alphaTest: 0.5, side: THREE.DoubleSide }); Bcut.name = "lobby-Bcut";
@@ -56,7 +60,7 @@ export function makeMaterials(at: AtlasSet): Record<string, THREE.Material> {
 
 /** triplanar limestone with moss on up-facing surfaces (world-space, so the huge outcrop never stretches) */
 function rockMaterial(at: AtlasSet): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ map: at.rock.map, roughnessMap: at.rock.ormMap, vertexColors: true, roughness: 1, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ map: at.rock.map, roughnessMap: at.rock.ormMap, vertexColors: true, roughness: 1, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide });
   m.name = "lobby-rock";
   const nmap = at.rock.normalMap;
   m.onBeforeCompile = (sh) => {

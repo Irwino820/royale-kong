@@ -58,6 +58,7 @@ let lib: Map<MatKey, AnyMat> | null = null;
 function std(o: THREE.MeshStandardMaterialParameters & { set?: T.TexSet }): THREE.MeshStandardMaterial {
   const { set, ...p } = o;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...p });
+  if (!m.transparent && !m.polygonOffset) { m.side = THREE.DoubleSide; m.shadowSide = THREE.FrontSide; }
   if (set) { m.map = set.map; if (set.normalMap) m.normalMap = set.normalMap; if (set.roughnessMap) m.roughnessMap = set.roughnessMap; }
   return m;
 }
@@ -93,7 +94,7 @@ export function mat(key: MatKey): AnyMat {
     case "chrome": m = mat("steel"); lib.set(key, m); return m;
     case "rubber": m = mat("plain"); lib.set(key, m); return m; // one draw fewer per POI (roughness 0.85 vs 0.7 is invisible on tyres)
     case "plain": m = std({ roughness: 0.7 }); break;
-    case "fabric": m = std({ roughness: 0.95, side: THREE.DoubleSide }); break;
+    case "fabric": m = std({ roughness: 0.95 }); break;
     case "glass": m = new THREE.MeshStandardMaterial({ color: 0xcfe6ee, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.28, envMapIntensity: 2.2, depthWrite: false, side: THREE.DoubleSide }); break;
     // perf (per-draw cost measured ~0.012 ms at poi-07: 19 small-material draws of 16 k tris cost 0.22 ms): dark
     // glass = the glossy paint material with a dark tint (TINT below); red lamps = the lamp material with a red tint

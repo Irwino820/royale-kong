@@ -632,7 +632,7 @@ export function harborMats(): HarborMats {
     cable: std({ color: "#2a2c2e", roughness: 0.4, metalness: 0.85 }, "cable", false),
     tankWhite: std({ map: T("tankW"), roughnessMap: rough, roughness: 0.42, metalness: 0.05, normalMap: dn, normalScale: new THREE.Vector2(0.2, 0.2) }, "tankWhite", { grime: 0.35, grimeY: 3.6, grimeH: 2.2, vary: 0.06, grimeColor: "#8a7a5e" }),
     algae: std({ map: T("algae"), roughness: 0.8, metalness: 0, normalMap: dn, normalScale: new THREE.Vector2(0.8, 0.8) }, "algae", { vary: 0.2, grime: 0 }),
-    rock: std({ map: T("rock.color"), normalMap: T("rock.normal", { srgb: false }), normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.85, metalness: 0 }, "rock", { vary: 0.18, grime: 0.5, grimeY: -0.5, grimeH: 1.2, grimeColor: "#3f4a36" }),
+    rock: std({ map: T("rock.color"), normalMap: T("rock.normal", { srgb: false }), normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.85, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }, "rock", { vary: 0.18, grime: 0.5, grimeY: -0.5, grimeH: 1.2, grimeColor: "#3f4a36" }),
     moss: std({ map: T("moss.color"), normalMap: T("moss.normal", { srgb: false }), normalScale: new THREE.Vector2(1, 1), roughness: 0.95, metalness: 0 }, "moss", { vary: 0.2, grime: 0 }),
   };
   const tiles: Array<[keyof HarborMats, number]> = [["yellowPaint", 3], ["redPaint", 2], ["whitePaint", 3], ["blackHull", 3], ["bootRed", 3], ["galv", 1], ["steel", 1], ["rust", 4], ["concrete", 5], ["quayWall", 4], ["wood", 1.2], ["corrugatedGrey", 1], ["corrugatedYellow", 1], ["rubber", 1], ["plywood", 1], ["darkPaint", 2], ["wallWhite", 3], ["deck", 4], ["bluePaint", 2], ["greenPaint", 2], ["rope", 0.3], ["asphalt", 4], ["tankWhite", 4], ["algae", 2], ["rock", 3], ["moss", 2]];

@@ -100,7 +100,8 @@ float townVN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
 #endif`);
   };
   facade.customProgramCacheKey = () => "town-facade-mask";
-  const rock = tex.material("rock", S.rock, { normalScale: 1.0, envMapIntensity: 0.8 });
+  const rock = tex.material("rock", S.rock, { normalScale: 1.0, envMapIntensity: 0.8, side: THREE.DoubleSide });
+  rock.shadowSide = THREE.FrontSide;
   const bleaf = tex.material("bananaLeaf", S.bananaLeaf, { normalScale: 0.8, side: THREE.DoubleSide, alphaTest: 0.5, envMapIntensity: 0.9 });
   bleaf.metalness = 0; bleaf.metalnessMap = null;
   for (const t of [bleaf.map, bleaf.normalMap, bleaf.roughnessMap]) if (t) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }

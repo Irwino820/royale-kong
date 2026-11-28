@@ -49,10 +49,10 @@ function materials(): PalmMats {
   });
   const bark = palmBark2(3, { hue: 34, light: 0.6, sat: 0.14 });
   mats = {
-    bark: foliageMaterial({ map: bark.map, normalMap: bark.normalMap, normalScale: 0.9, color: 0xf4efe6, roughness: 0.78, height: 11, sway: 0.35, flutter: 0, envMapIntensity: 0.5, fill: 0.18, wrap: 0.25, doubleSide: false }),
+    bark: foliageMaterial({ map: bark.map, normalMap: bark.normalMap, normalScale: 0.9, color: 0xf4efe6, roughness: 0.78, height: 11, sway: 0.35, flutter: 0, envMapIntensity: 0.5, fill: 0.18, wrap: 0.25, doubleSide: true }),
     // highland palm: smooth orange-brown cups with bold tan ring collars
     // (× a cool tint — the lit orange texture read saturated carrot-orange; the target art's cups are brown-orange)
-    barkWarm: foliageMaterial({ map: vegTex("bark-palm-hl", { repeat: true }), normalMap: vegTex("bark-palm-hl-n", { data: true, repeat: true }), normalScale: 1.4, color: new THREE.Color(0.95, 0.86, 0.8), sat: 0.66, roughness: 0.62, height: 11, sway: 0.35, flutter: 0, envMapIntensity: 0.6, fill: 0.14, wrap: 0.2, doubleSide: false }),
+    barkWarm: foliageMaterial({ map: vegTex("bark-palm-hl", { repeat: true }), normalMap: vegTex("bark-palm-hl-n", { data: true, repeat: true }), normalScale: 1.4, color: new THREE.Color(0.95, 0.86, 0.8), sat: 0.66, roughness: 0.62, height: 11, sway: 0.35, flutter: 0, envMapIntensity: 0.6, fill: 0.14, wrap: 0.2, doubleSide: true }),
     frond: frond(FROND.beach.id, 0xffffff),
     // the highland hero crown: seen from below against the sky with the sun behind the camera — the target art's crown
     // is bright lime all over (strong fill + wrap + translucency, a yellower tint)

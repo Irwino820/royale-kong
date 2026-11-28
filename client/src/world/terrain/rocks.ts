@@ -519,7 +519,14 @@ function rockMaterial(arrays: LayerArrays, layer: number, opts: { moss: number; 
   // erosion only, geometric normals; the band shading still paints the strata), 2 = far set (carved only from the air)
   const far = tier === 2;
   const L = LAYERS[layer];
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+  // Near HI rocks render solid darkened interior backfaces (DoubleSide + FrontSide shadows) so pressing right up to 0 m
+  // against a carved rock bulge or boulder overhang can NEVER turn the rock transparent / X-ray.
+  const isNearSolid = tier === 0 && (opts.skinTier === undefined || opts.skinTier === 0) && (opts.stackTier === undefined || opts.stackTier === 0);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 1, metalness: 0,
+    side: isNearSolid ? THREE.DoubleSide : THREE.FrontSide,
+    shadowSide: THREE.FrontSide,
+  });
   const tint = opts.tint ?? L.tint;
   const uniforms = {
     tAlb: { value: arrays.albedo }, tNrm: { value: arrays.normal },
@@ -652,7 +659,7 @@ function rockMaterial(arrays: LayerArrays, layer: number, opts: { moss: number; 
         vec3 rkAlb; float rkRough; vec3 rkN;
         ${lodv || skin ? "varying float vRkW;" : ""}`)
       .replace("#include <clipping_planes_fragment>", lodv || skin ? /* glsl */`#include <clipping_planes_fragment>
-        if (abs(vRkW) < 0.999) {
+        if (gl_FrontFacing && abs(vRkW) < 0.999) {
           float krDi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))${SEED_GLSL});
           if (vRkW > 0.0 ? krDi >= vRkW : krDi < 1.0 + vRkW) discard;
         }` : "#include <clipping_planes_fragment>")
@@ -812,6 +819,7 @@ function rockMaterial(arrays: LayerArrays, layer: number, opts: { moss: number; 
               rkEmis = vec3(3.0, 0.8, 0.07) * fis * low * field * pulse + vec3(0.5, 0.08, 0.0) * smoothstep(-0.25, -0.45, vLocal.y) * field * low;   // + a warm underglow at the foot
             }
           }` : ""}
+          if (!gl_FrontFacing) col *= 0.24;
           rkAlb = col * (1.0 - 0.3 * rkSliver);
           // roughness from the normal maps' alpha (the arm roughness); glossy basalt: polished convex edges (edge highlights)
           float texR = nx4.a * tw.x + ny4.a * tw.y + nz4.a * tw.z;
