@@ -424,7 +424,10 @@ export class GameRender implements EventSink {
     this.ensureSmoke();
     this.ensureTactical();
     const jobs: Array<Promise<unknown>> = [];
-    for (let i = 0; i < 50; i++) if (i !== this.cm.me) jobs.push(this.ensureActor(i, this.cm.remotes[i]?.team ?? 0));
+    for (let i = 0; i < 50; i++) {
+      if (i !== this.cm.me) jobs.push(this.ensureActor(i, this.cm.remotes[i]?.team ?? 0));
+      if ((i & 7) === 7) await new Promise<void>((r) => setTimeout(r, 0));
+    }
     const kit = this.kits.weapons as Partial<WeaponsKitEx>;
     if (kit.createArrow) {
       for (let k = this.arrowPool.length; k < 4; k++) {

@@ -118,6 +118,17 @@ class PoiBuilder {
     const collide = p.collide !== false;
     this.pieces.push({ shape, mat: p.mat, x, y, z, w: p.w, h: p.h, d: p.d, yaw: p.yaw, pitch: p.pitch, roll: p.roll, collide, surf, noShoot: p.noShoot });
     if (collide) {
+      if (shape === "dome" || (shape === "cone" && !p.pitch && !p.roll)) {
+        const rx = p.w * 0.5;
+        const tiers = shape === "dome"
+          ? [[0.2, 0.2, 0.94], [0.58, 0.18, 0.77], [0.87, 0.11, 0.48]]
+          : [[-0.25, 0.25, 0.78], [0.18, 0.18, 0.42]];
+        for (const [cy, hh, rf] of tiers) {
+          const r = rx * rf, h2 = p.h * hh;
+          this.colliders.push({ c: [x, y + p.h * cy, z], h: [r, h2, r], round: [r, h2], surf });
+        }
+        return;
+      }
       const b: Box = {
         c: [x, y, z],
         h: [p.w * 0.5, p.h * 0.5, p.d * 0.5],
@@ -320,8 +331,8 @@ class PoiBuilder {
     // Optional Moroccan/Desert tiled hemisphere dome cupola (sits cleanly on roof drum — NEVER pokes through ceiling!)
     if (o.dome) {
       const dr = Math.min(o.w, o.d) * 0.28;
-      this.add({ shape: "cyl", mat: tm, lx: o.lx, ly: roofTop + 0.42, lz: o.lz, w: dr * 2.1, h: 0.84, d: dr * 2.1, collide: false });
-      this.add({ shape: "dome", mat: o.dome, lx: o.lx, ly: roofTop + 0.80, lz: o.lz, w: dr * 2.0, h: dr * 0.88, d: dr * 2.0, collide: false });
+      this.add({ shape: "cyl", mat: tm, lx: o.lx, ly: roofTop + 0.42, lz: o.lz, w: dr * 2.1, h: 0.84, d: dr * 2.1 });
+      this.add({ shape: "dome", mat: o.dome, lx: o.lx, ly: roofTop + 0.80, lz: o.lz, w: dr * 2.0, h: dr * 0.88, d: dr * 2.0 });
       this.add({ shape: "cone", mat: "gold", lx: o.lx, ly: roofTop + 0.80 + dr * 0.88 + 0.36, lz: o.lz, w: 0.38, h: 0.9, d: 0.38, collide: false });
     } else if (o.pergola) {
       const pw = o.w * 0.55, pd = o.d * 0.55;
@@ -769,8 +780,8 @@ function buildEmeraldOasis(): SunburstPoiData {
     }
   }
   B.add({ shape: "torus", mat: "gold", lx: 0, ly: 6.85, lz: 0, w: 12.6, h: 0.55, d: 12.6, collide: false });
-  B.add({ shape: "cone", mat: "awning", lx: 0, ly: 7.9, lz: 0, w: 15.8, h: 2.2, d: 15.8, collide: false });
-  B.add({ shape: "dome", mat: "turquoise", lx: 0, ly: 8.85, lz: 0, w: 3.4, h: 1.8, d: 3.4, collide: false });
+  B.add({ shape: "cone", mat: "awning", lx: 0, ly: 7.9, lz: 0, w: 15.8, h: 2.2, d: 15.8 });
+  B.add({ shape: "dome", mat: "turquoise", lx: 0, ly: 8.85, lz: 0, w: 3.4, h: 1.8, d: 3.4 });
   B.add({ shape: "cone", mat: "gold", lx: 0, ly: 11.15, lz: 0, w: 0.55, h: 1.2, d: 0.55, collide: false });
 
   // 4 Timber Pedestrian Pier Bridges spanning cleanly into the dry oasis banks with railing posts & glowing lanterns!
@@ -871,7 +882,7 @@ function buildSunburstBazaar(): SunburstPoiData {
   for (const sx of [-3.6, 3.6]) for (const sz of [-32.4, -39.6]) {
     B.add({ shape: "cyl", mat: "plaster", lx: sx, ly: 22.8, lz: sz, w: 0.55, h: 3.4, d: 0.55, collide: false });
   }
-  B.add({ shape: "dome", mat: "turquoise", lx: 0, ly: 24.4, lz: -36, w: 6.4, h: 3.4, d: 6.4, collide: false });
+  B.add({ shape: "dome", mat: "turquoise", lx: 0, ly: 24.4, lz: -36, w: 6.4, h: 3.4, d: 6.4 });
   B.add({ shape: "cone", mat: "gold", lx: 0, ly: 28.9, lz: -36, w: 1.2, h: 2.8, d: 1.2, collide: false });
 
   // 8 Dense Furnished Multi-Style Souk Houses framing the Bazaar avenues!
@@ -1285,7 +1296,7 @@ function buildCactusGulch(): SunburstPoiData {
   for (const by of [12.3, 13.7, 15.1]) {
     B.add({ shape: "torus", mat: "iron", lx: 0, ly: by, lz: -34, w: 5.95, h: 0.35, d: 5.95, collide: false });
   }
-  B.add({ shape: "cone", mat: "rust", lx: 0, ly: 17.0, lz: -34, w: 6.6, h: 2.2, d: 6.6, collide: false });
+  B.add({ shape: "cone", mat: "rust", lx: 0, ly: 17.0, lz: -34, w: 6.6, h: 2.2, d: 6.6 });
 
   // Tall Spinning Frontier Windmill beside the stables!
   for (const [wx, wz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) {
@@ -1429,7 +1440,7 @@ function buildMirageDocks(): SunburstPoiData {
   B.add({ shape: "cyl", mat: "terracotta", lx: 22, ly: 17.5, lz: -18, w: 7.8, h: 1.0, d: 7.8 });
   B.add({ shape: "torus", mat: "iron", lx: 22, ly: 18.8, lz: -18, w: 7.6, h: 0.35, d: 7.6, collide: false });
   B.add({ shape: "cyl", mat: "glow", lx: 22, ly: 19.6, lz: -18, w: 4.8, h: 3.2, d: 4.8 });
-  B.add({ shape: "cone", mat: "gold", lx: 22, ly: 22.8, lz: -18, w: 6.4, h: 3.0, d: 6.4, collide: false });
+  B.add({ shape: "cone", mat: "gold", lx: 22, ly: 22.8, lz: -18, w: 6.4, h: 3.0, d: 6.4 });
   B.anims.push({ kind: "beacon", x: 610 + 22, y: 3.2 + 19.6, z: 420 - 18, scale: 1.0 });
 
   // Coastal market stalls, crate clusters, palm planter, banners & helipad!
@@ -1726,7 +1737,7 @@ function buildBoneRidge(): SunburstPoiData {
   B.add({ shape: "cyl", mat: "copper", lx: 41, ly: 8.9, lz: 26, w: 4.2, h: 3.6, d: 4.2 });
   B.add({ shape: "torus", mat: "iron", lx: 41, ly: 8.1, lz: 26, w: 4.35, h: 0.28, d: 4.35, collide: false });
   B.add({ shape: "torus", mat: "iron", lx: 41, ly: 9.7, lz: 26, w: 4.35, h: 0.28, d: 4.35, collide: false });
-  B.add({ shape: "cone", mat: "rust", lx: 41, ly: 11.45, lz: 26, w: 4.8, h: 1.6, d: 4.8, collide: false });
+  B.add({ shape: "cone", mat: "rust", lx: 41, ly: 11.45, lz: 26, w: 4.8, h: 1.6, d: 4.8 });
   B.pipe(41, 7.0, 24, 39.2, 3.8, 8, 0.45, "copper");
 
   // Portable Diesel Camp Generator (+23, -8) feeding copper power conduit to the East Gantry!

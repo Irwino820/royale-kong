@@ -170,6 +170,7 @@ export function loadHeli(): Promise<Kit> {
 export function loadsLazily() {
   const f = flag("helilazy");
   if (f !== null) return f === "1";
+  if (flag("prepare") === "full") return false;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   return mem < 8 || /^((?!chrome|chromium|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
 }

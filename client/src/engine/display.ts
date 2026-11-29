@@ -321,7 +321,8 @@ export class Display {
       } else if (r.frameMs > budget * 1.5) to = LEVELS[LEVELS.indexOf(from) - 1];
     }
     this.bench = { gpuMs: +r.gpuMs.toFixed(2), fps: Math.round(1000 / Math.max(r.frameMs, 0.1)), from, to, timer: gpuOk };
-    if (to !== from && this.settings.preset === "auto") {
+    const inMatch = () => !!(globalThis as { __kr?: { game?: { inMatch?: boolean } } }).__kr?.game?.inMatch;
+    if (to !== from && this.settings.preset === "auto" && !inMatch()) {
       this.set({ auto: to, preset: "auto" });
       const st = { from, to, res: this.settings.res3d };
       this.set({ stepped: st });

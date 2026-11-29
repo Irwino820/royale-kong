@@ -70,13 +70,17 @@ export class InteriorVolume {
   }
 
   private req: { ox: number; oy: number; oz: number; rox: number; roz: number; wantVol: boolean } | null = null;
-  /** per frame: request a re-centred grid when the camera nears the edge (xz > 14 m or y > 5 m from the centre),
+  private lastReqT = -1e9;
+  /** per frame: request a re-centred grid when the camera nears the edge (xz > 20 m or y > 10 m from the centre),
    *  or when the 3D GI volume is freshly enabled */
   update(cam: THREE.Vector3, wantVol = true) {
     if (!this.worker || this.pending) return;
     const dx = cam.x - this.center.x, dz = cam.z - this.center.z, dy = cam.y - this.center.y;
     const needVolNow = wantVol && !this.hasVol;
-    if (!needVolNow && Math.abs(dx) < 14 && Math.abs(dz) < 14 && (!wantVol || Math.abs(dy) < 5)) return;
+    if (!needVolNow && Math.abs(dx) < 20 && Math.abs(dz) < 20 && (!wantVol || Math.abs(dy) < 10)) return;
+    const now = performance.now();
+    if (!needVolNow && now - this.lastReqT < 400) return;
+    this.lastReqT = now;
     const [nx, ny, nz] = INT_N;
     // snap to 4-voxel steps (the content of a voxel never shifts sub-voxel between rebuilds)
     const g = INT_VS * 4;
@@ -131,6 +135,9 @@ export class InteriorVolume {
       (this.tex.image as { data: Uint8Array }).data = r.data;
       this.tex.needsUpdate = true;
       this.u.uAtmIntO.value.set(this.req.ox, this.req.oy, this.req.oz, 1);
+      this.hasVol = true;
+    } else if (this.req.wantVol) {
+      this.u.uAtmIntO.value.w = 0;
       this.hasVol = true;
     }
     (this.roofTex.image as { data: Float32Array }).data = r.roof;

@@ -19,11 +19,12 @@ export class SkyEnvironment {
   /** the env dome's OWN uniform set (the irradiance sky), refreshed from the shared set at every bake */
   readonly u: AtmosUniforms = makeAtmosUniforms();
   private current: THREE.Texture | null = null;
+  private cache = new Map<string, THREE.WebGLRenderTarget>();
   private lut = makeLUT();
   private last: [THREE.Scene, AtmosPreset, AtmosUniforms] | null = null;
 
   constructor(renderer: THREE.WebGLRenderer) {
-    onRestore("bake", () => { if (this.last) this.bake(...this.last); });
+    onRestore("bake", () => { for (const rt of this.cache.values()) rt.dispose(); this.cache.clear(); if (this.last) this.bake(...this.last); });
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.dome = new SkyDome(this.u, 100);
     this.dome.setDisc(1, false);
@@ -32,6 +33,13 @@ export class SkyEnvironment {
 
   bake(scene: THREE.Scene, p: AtmosPreset, shared: AtmosUniforms) {
     this.last = [scene, p, shared];
+    const hit = this.cache.get(p.id);
+    if (hit) {
+      this.current = hit.texture;
+      scene.environment = this.current;
+      scene.environmentIntensity = p.envIntensity;
+      return;
+    }
     const u = this.u;
     for (const k of Object.keys(shared) as Array<keyof AtmosUniforms>) {
       if (k === "uAtmSkyLUT") continue; // own table below
@@ -55,11 +63,10 @@ export class SkyEnvironment {
     u.uAtmRays.value = 0;
     u.uAtmGroundHorizon.value.copy(lin(p.groundHorizon));
     u.uAtmGroundNadir.value.copy(lin(p.groundNadir));
-    const prev = this.current;
     const rt = this.pmrem.fromScene(this.envScene, 0.035);
+    this.cache.set(p.id, rt);
     this.current = rt.texture;
     scene.environment = this.current;
     scene.environmentIntensity = p.envIntensity;
-    prev?.dispose();
   }
 }

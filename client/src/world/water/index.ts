@@ -347,7 +347,7 @@ const mod: WorldModule & { views: Record<string, CamSpec> } = {
       // accumulates, so each prop costs one bake, ever)
       // (after a camera jump — a respawn, a landing, a view camera — check every frame for a moment: props that were
       // LOD-switched or culled where the camera came from get their rings before anyone looks)
-      if (lastCam.distanceToSquared(c) > 40 * 40) jumpFrames = 12;
+      if (lastCam.distanceToSquared(c) > 40 * 40) jumpFrames = 1;
       lastCam.copy(c);
       if (jumpFrames > 0) jumpFrames--;
       if (jumpFrames > 0 || (frame < 240 ? frame % 8 === 4 : frame % 60 === 30)) obstacles.maybeBake();
@@ -456,8 +456,8 @@ const mod: WorldModule & { views: Record<string, CamSpec> } = {
           const keep = thinPoints(pts, 7, 2400);
           if (spray) { ctx.scene.remove(spray.mesh); spray.mesh.geometry.dispose(); (spray.mesh.material as THREE.Material).dispose(); }
           spray = new Spray(keep, uniforms);
-          // (compile the spray program off the frame — KHR_parallel_shader_compile — before it is drawn)
-          try { await ctx.renderer.compileAsync(spray.mesh, ctx.camera, ctx.scene); } catch { /* compiles on first draw */ }
+          // (compile the spray program against the post chain's HDR target — KHR_parallel_shader_compile — before it is drawn)
+          try { await ((ctx as unknown as { compileObjects?: (o: THREE.Object3D[]) => Promise<unknown> }).compileObjects?.([spray.mesh]) ?? ctx.renderer.compileAsync(spray.mesh, ctx.camera, ctx.scene)); } catch { /* compiles on first draw */ }
           ctx.scene.add(spray.mesh);
           console.info(`[water] spray: ${keep.length} burst points (${pts.length} candidates)`);
         } catch (e) { console.warn("[water] spray skipped", e); }

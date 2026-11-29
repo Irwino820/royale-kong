@@ -106,13 +106,18 @@ export function createLobby(actions: LobbyActions): LobbyScreen {
   // Quick lobby music mute/unmute toggle in the bottom-right corner (synced live with Settings → Audio → Lobby music)
   const btnMusic = h("button", "tn-play-link tn-play-link--sm tn-play-music", root);
   btnMusic.type = "button";
+  btnMusic.innerHTML = `${ICON.music.replace("tn-play-ico", "tn-play-ico tn-m-on")}${ICON.musicOff.replace("tn-play-ico", "tn-play-ico tn-m-off")}<span></span>`;
+  const btnMusicTxt = btnMusic.lastElementChild as HTMLElement;
   let lastMusicVol = Math.max(0.25, preferences.value.music || 0.75);
+  let lastMusicOn: boolean | null = null;
   const paintMusic = () => {
     const on = preferences.value.music > 0.001;
     if (on) lastMusicVol = preferences.value.music;
+    if (on === lastMusicOn) return;
+    lastMusicOn = on;
     btnMusic.setAttribute("aria-pressed", String(on));
     btnMusic.setAttribute("aria-label", on ? "Mute lobby music" : "Unmute lobby music");
-    btnMusic.innerHTML = `${on ? ICON.music : ICON.musicOff}<span>${on ? "Jungle Music" : "Music Muted"}</span>`;
+    btnMusicTxt.textContent = on ? "Jungle Music" : "Music Muted";
     btnMusic.classList.toggle("is-muted", !on);
   };
   btnMusic.addEventListener("click", () => {

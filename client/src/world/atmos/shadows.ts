@@ -406,6 +406,7 @@ export class SunShadows {
   readonly canopyLight = new THREE.DirectionalLight(0xffffff, 0);
   private farPending = false;
   private farBakes = 0;
+  private canopyDone = false;
   private farCasterKey = -1;
   private farLastBake = -1e9;
   private readonly hook: THREE.Mesh;
@@ -520,7 +521,7 @@ export class SunShadows {
     // visible only while a bake is pending (otherwise a no-op draw + program switch in every frame)
     this.hook.visible = false;
     scene.add(this.hook);
-    onRestore("bake", () => { if (this.farBakes) this.requestFarBake(); });
+    onRestore("bake", () => { this.canopyDone = false; if (this.farBakes) this.requestFarBake(); });
   }
 
   /** the video settings' shadow quality, live. epic = the ultra tier; high: shorter cascade 1; medium: 1024²
@@ -650,7 +651,7 @@ export class SunShadows {
     r.shadowMap.render([this.farLight], scene, cam);
     for (const o of off) o.castShadow = true;
     for (const o of forced) o.visible = false;
-    if (!atmosFlagsHas("nocanopy")) this.bakeCanopy(r, scene, cam);
+    if (!atmosFlagsHas("nocanopy") && !this.canopyDone) { this.bakeCanopy(r, scene, cam); if (this.u.uAtmCanopyParams.value.x > 0.5 && performance.now() >= this.streamUntil) this.canopyDone = true; }
     r.setClearColor(cc, ca);
     this.u.uAtmFarParams.value.w = 1;
     this.farBakes++;
@@ -676,7 +677,7 @@ export class SunShadows {
         // new static casters appeared (async POI content): coalesce streaming re-bakes (at most 2, ≥ 5 s apart)
         const first = this.farCasterKey < 0;
         this.farCasterKey = n;
-        if (!first && this.farBakes < 2 && now < this.streamUntil && now - this.farLastBake > 5000) this.requestFarBake();
+        if (!first && this.farBakes < 1 && now < this.streamUntil && now - this.farLastBake > 5000) this.requestFarBake();
       }
     }
   }

@@ -915,7 +915,7 @@ export async function startGame(engine: Engine, boot: GameBoot) {
   gameStage("done", 1);
   releaseBoot();
   // (perf) the prefabs every match spawns: made + warmed in the title's idle time, never behind the loading screen
-  if (DEFER_PREFABS) { const kr = (window as unknown as { __kr: Record<string, unknown> }).__kr; kr.prefabWarmP = (async () => {
+  if (DEFER_PREFABS) { const kr = (window as unknown as { __kr: Record<string, unknown> }).__kr; kr.warmFlush = () => { (engine.shared.get("atmos") as { prewarmPresets?(ids: readonly string[]): void } | undefined)?.prewarmPresets?.(MATCH_WEATHERS); warmer.flush(); }; kr.prefabWarmP = (async () => {
     while (!kr.ready) await new Promise((r) => setTimeout(r, 100));
     if (!loadsLazily()) void loadHeli().catch((e) => console.error("[heli] model failed", e));
     if (!kits.viewModel) { const t = performance.now(); const vm = await weapons.createViewModel(); vm.object.visible = false; engine.camera.add(vm.object); kits.viewModel = vm; kr.viewModelMs = Math.round(performance.now() - t); }

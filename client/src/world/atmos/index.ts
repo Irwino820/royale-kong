@@ -39,6 +39,8 @@ export interface AtmosApi {
   /** (perf) the materials patched since the last call (main.ts integrateFresh) */
   drainPatched(): THREE.Material[];
   setPreset(id: PresetId): void;
+  /** pre-bake PMREM + cloud SDF volumes for match presets behind the preparing card */
+  prewarmPresets?(ids: readonly PresetId[]): void;
   /** re-bake the static far shadow map on the next frame (after moving static content; costs one island shadow render) */
   bakeShadows(): void;
   cloudShadowTexture: THREE.Texture;
@@ -54,6 +56,8 @@ const V = (pos: CamSpec["pos"], target: CamSpec["target"], o: Partial<CamSpec> =
 
 let api: AtmosApi | null = null;
 let shadows: SunShadows | null = null;
+let cloudsRef: Clouds | null = null;
+let cloudsWarmed = false;
 /** live view cameras (afterBuild) — the cloud field is composed for them */
 const liveCams: Record<string, ViewCam> = {};
 let rebuildField: (() => void) | null = null;
@@ -86,7 +90,7 @@ const mod: WorldModule = {
     ctx.scene.add(sky.mesh);
     const skirt = new HorizonSkirt(u);
     if (!flags.has("noskirt")) ctx.scene.add(skirt.mesh);
-    const clouds = new Clouds(u, state, ctx.renderer, ctx.quality, ctx.shotMode);
+    const clouds = cloudsRef = new Clouds(u, state, ctx.renderer, ctx.quality, ctx.shotMode);
     if (!flags.has("noclouds")) ctx.scene.add(clouds.group);
     clouds.noShadow = flags.has("nocloudshadow") || flags.has("noclouds");
     shadows = new SunShadows(ctx.scene, ctx.renderer, u, ctx.quality, ctx.terrain);
@@ -184,7 +188,8 @@ const mod: WorldModule = {
     state.onChange((st) => {
       if (st.preset.id === presetSeen) return;
       presetSeen = st.preset.id;
-      import("../veg/impostor").then((m) => m.calibrateImpostorLight(ctx.renderer, ctx.scene, shadows!.sun as unknown as THREE.DirectionalLight)).catch(() => { /* no veg module */ });
+      const p = st.preset;
+      import("../veg/impostor").then((m) => m.setImpostorLight(shadows!.sun as unknown as THREE.DirectionalLight, lin(p.envZenith), lin(p.envHorizon), lin(p.groundHorizon), lin(p.groundNadir), p.envIntensity)).catch(() => { /* no veg module */ });
     });
 
     api = {
@@ -193,6 +198,12 @@ const mod: WorldModule = {
       sweep: () => shadows!.sweep(),
       drainPatched: () => shadows?.drainPatched() ?? [],
       setPreset: (id) => state.apply(PRESETS[id]),
+      prewarmPresets: (ids) => {
+        if (!cloudsWarmed) { cloudsWarmed = true; clouds.prewarmVolumes(); }
+        const prevId = state.preset.id;
+        for (const id of ids) { const p = PRESETS[id]; if (p && p.id !== prevId) env.bake(ctx.scene, p, u); }
+        env.bake(ctx.scene, PRESETS[prevId], u);
+      },
       bakeShadows: () => shadows!.requestFarBake(),
       cloudShadowTexture: clouds.shadowTex,
       video: (v) => {
@@ -291,6 +302,10 @@ const mod: WorldModule = {
       else if (/grass|flower|clover|weed|pebble|decal|sand-ripple|ground-cover/i.test(o.name)) m.castShadow = false;
       else if (!transparent && !/water|sea|ocean|sky|cloud|sun/i.test(o.name)) m.castShadow = true;
     });
+    if (!cloudsWarmed && cloudsRef && (ctx as unknown as { sliceMs?: number }).sliceMs && (ctx as unknown as { sliceMs?: number }).sliceMs! > 1e6) {
+      cloudsWarmed = true;
+      cloudsRef.prewarmVolumes();
+    }
     shadows?.sweep();
     shadows?.requestFarBake();
   },

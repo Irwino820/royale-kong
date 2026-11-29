@@ -49,8 +49,12 @@ const CSS = `
 .kr-lobby .tn-play-link:active { transform: translateY(${T(3)}); box-shadow: var(--kong-drop-pressed); transition-duration: 60ms; top: 0; }
 .kr-lobby .tn-play-link:disabled { background: var(--kong-disabled); color: var(--kong-disabled-text); transform: none; box-shadow: var(--kong-drop-pill); cursor: default; opacity: 1; filter: none; }
 .kr-lobby .tn-play-link--sm { font-size: ${T(15)}; line-height: ${T(23)}; letter-spacing: .16em; gap: ${T(10)}; }
-.kr-lobby .tn-play-music { position: absolute; right: ${T(65)}; bottom: ${T(44)}; top: auto; z-index: 3; }
+.kr-lobby .tn-play-music { position: absolute; right: ${T(65)}; bottom: ${T(44)}; top: auto; min-width: ${T(215)}; z-index: 3; transition: transform var(--kong-motion-fast) var(--kong-ease-spring), box-shadow var(--kong-motion-fast), color var(--kong-motion-fast), background var(--kong-motion-fast), opacity var(--kong-motion-fast); }
+.kr-lobby .tn-play-music:active { top: auto; }
 .kr-lobby .tn-play-music.is-muted { opacity: .72; color: var(--kong-text-muted); }
+.kr-lobby .tn-play-music.is-muted:hover { opacity: 1; color: var(--kong-accent); }
+.kr-lobby .tn-play-music .tn-m-off, .kr-lobby .tn-play-music.is-muted .tn-m-on { display: none; }
+.kr-lobby .tn-play-music.is-muted .tn-m-off { display: block; }
 .kr-lobby details[open] > .tn-play-link { background: var(--kong-surface-raised); color: var(--kong-accent); }
 .tn-play-link:focus-visible, .tn-play-cta:focus-visible, .tn-play-tile:focus-visible, .tn-play-input:focus-visible, .tn-play-foot .kr-fs-btn:focus-visible {
   outline: var(--kong-focus-width) solid var(--kong-focus); outline-offset: var(--kong-focus-offset); }

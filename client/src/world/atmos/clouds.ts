@@ -342,7 +342,7 @@ const TIERS: Record<Quality, { steps: number; shadow: number; res: number; detai
 const VARIANTS: Record<CloudKind, number> = { cumulus: 4, tower: 2, humilis: 2, puff: 3, cotton: 2 };
 /** the wind wraps the cloud field with this period (m) — the shadow tile has the same period, so it never repaints */
 const WRAP = 24000;
-const SHADOW_RES = 4096;
+const SHADOW_RES = 2048;
 
 /** a cloud: the raymarched box (near / inside the cloud) and the impostor billboard (everywhere else) */
 interface Inst {
@@ -377,6 +377,8 @@ export class Clouds {
   readonly shadowTex: THREE.DataTexture;
   private vols = new Map<string, CloudVolume>();
   private insts: Inst[] = [];
+  private oldMats: THREE.Material[] = [];
+  private shadowCache = new Map<string, Uint8Array>();
   private shared: Record<string, THREE.IUniform>;
   private tier: (typeof TIERS)[Quality];
   private inv = new THREE.Matrix4();
@@ -387,7 +389,6 @@ export class Clouds {
   private tileScene = new THREE.Scene();
   private tileQuad: THREE.Mesh;
   private tileCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  private lastCam = new THREE.Vector3(1e9, 0, 0);
   /** ?atmos=cloudmarch: no impostors (every cloud raymarched every frame, for A/B) */
   private noImpostors = false;
   /** ?atmos=nocloudshadow */
@@ -466,12 +467,19 @@ export class Clouds {
     return vol;
   }
 
+  prewarmVolumes() {
+    for (const k of Object.keys(VARIANTS) as CloudKind[]) for (let v = 0; v < VARIANTS[k]; v++) this.volume(k, v);
+  }
+
   build(specs: CloudSpec[]) {
+    for (const m of this.oldMats) m.dispose();
+    this.oldMats = [];
     const oldGeos = new Set<THREE.BufferGeometry>();
     for (const i of this.insts) {
       this.group.remove(i.mesh); this.group.remove(i.bb);
       oldGeos.add(i.mesh.geometry);
-      i.mat.dispose(); i.matNear.dispose(); i.matTile.dispose(); i.bbMat.dispose(); i.tile?.dispose();
+      this.oldMats.push(i.mat, i.matNear, i.matTile, i.bbMat);
+      i.tile?.dispose();
     }
     for (const g of oldGeos) g.dispose();
     this.insts = [];
@@ -581,6 +589,13 @@ export class Clouds {
    * via "darken" (overlapping lobes do not stack into black), then a blur.
    */
   paintShadow() {
+    const out = this.shadowTex.image.data as Uint8Array;
+    if (this.state.preset.cloudShadow <= 0) {
+      out.fill(255); this.shadowTex.needsUpdate = true; this.paintedSun.copy(this.state.sunDir); return;
+    }
+    const key = `${this.state.preset.id}:${this.insts.length}`;
+    const cached = this.shadowCache.get(key);
+    if (cached) { out.set(cached); this.shadowTex.needsUpdate = true; this.paintedSun.copy(this.state.sunDir); return; }
     const t0 = performance.now();
     const S = SHADOW_RES, scale = S / WRAP, half = WRAP / 2;
     const s = this.state.sunDir;
@@ -630,8 +645,8 @@ export class Clouds {
     bx.fillStyle = "#fff"; bx.fillRect(0, 0, S, S);
     bx.filter = "blur(0.6px)"; bx.drawImage(off, 0, 0); bx.filter = "none";
     const px = bx.getImageData(0, 0, S, S).data;
-    const out = this.shadowTex.image.data as Uint8Array;
     for (let i = 0, n = S * S; i < n; i++) out[i] = px[i * 4];
+    this.shadowCache.set(key, out.slice());
     this.shadowTex.needsUpdate = true;
     this.paintedSun.copy(s);
     const w = globalThis as unknown as { __kr?: { atmosCloudShadowMs?: number } };
@@ -691,8 +706,6 @@ export class Clouds {
     const drift = this.state.cloudDrift.set(t * 0.48, t * 0.15);
     const H = WRAP / 2;
     const wrap = (x: number) => ((x + H) % WRAP + WRAP) % WRAP - H;
-    const cut = cam.position.distanceTo(this.lastCam) > 150; // teleport / view switch / respawn
-    this.lastCam.copy(cam.position);
     _frustum.setFromProjectionMatrix(pv);
     const density = TILE_DENSITY[this.quality];
     const todo: Array<{ inst: Inst; err: number; C: THREE.Vector3; R: number }> = [];
@@ -749,17 +762,17 @@ export class Clouds {
         todo.push({ inst, err: inView ? err : err * 0.05, C, R });
       }
     }
-    // re-render the worst tiles first within the per-frame texel budget (first sight / cuts / shots: everything)
+    // re-render the worst tiles first within the per-frame texel budget (never unbounded during live play)
     this.tilesLast = 0;
     if (todo.length) {
       todo.sort((a, b) => b.err - a.err);
-      let budget = this.shotMode || cut ? Infinity : TILE_BUDGET[this.quality];
+      let budget = this.shotMode ? Infinity : TILE_BUDGET[this.quality], n = 0;
       for (const job of todo) {
-        if (budget <= 0 && job.inst.valid) break;
+        if (!this.shotMode && budget <= 0 && (job.inst.valid || n >= 2)) break;
         this.prep(job.inst, cam, pixAng);
         const texels = this.renderTile(job.inst, cam, pixAng / density, job.C);
         if (texels < 0) { job.inst.mesh.visible = true; job.inst.bb.visible = false; job.inst.mesh.material = job.inst.mat; continue; }
-        budget -= texels;
+        budget -= texels; n++;
         this.tilesLast++; this.tilesTotal++;
       }
       u.uPixAng.value = pixAng;

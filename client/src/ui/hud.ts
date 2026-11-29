@@ -820,8 +820,10 @@ export function createHud(terrain: Terrain, pois: typeof POIS): Hud {
       radioSt.textContent = rb.station; radioLn.textContent = rb.line; tog(radioNp, "kr-hide", !rb.line);
       radioB.className = `kr-radio ${rb.big ? "big" : "small"} ${rb.kind}`; radioB.style.opacity = "";
       if (!calm()) {
-        radioSt.animate([{ transform: "translateX(-14%) scale(0.8)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }], { duration: 420, easing: TOON.spring });
-        radioNp.animate([{ opacity: 0, transform: "translateY(-5px)" }, { opacity: 0, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: 650, easing: "ease-out" });
+        for (const a of radioSt.getAnimations()) a.cancel();
+        for (const a of radioNp.getAnimations()) a.cancel();
+        radioSt.animate([{ transform: "translateX(-14%) scale(0.8)", opacity: 0 }, { transform: "scale(1.06)", opacity: 1, offset: 0.6 }, { transform: "none", opacity: 1 }], { duration: 420, easing: TOON.spring, fill: "backwards" });
+        radioNp.animate([{ opacity: 0, transform: "translateY(-5px)" }, { opacity: 0, offset: 0.45 }, { opacity: 1, transform: "none" }], { duration: 650, easing: "ease-out", fill: "backwards" });
       }
     }
     if (last.radioOn) {

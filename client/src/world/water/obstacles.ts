@@ -44,7 +44,7 @@ function exceedsTinyRadius(bm: THREE.BatchedMesh, scale: number): boolean {
   }
   return false;
 }
-const EXCLUDE = /^terrain-L|^terrain-abyss|^terrain-far|^water|^atmos-|^cloud|sky|^sun|proxy|farshadow|impostor|hlod|-lod-\d|:l[1-9]\b|flotsam/i;
+const EXCLUDE = /^terrain-L|^terrain-abyss|^terrain-far|^water|^atmos-|^cloud|sky|^sun|proxy|farshadow|impostor|hlod|-lod-\d|:l[1-9]\b|flotsam|kong|chest|loot|tuktuk|heli|plane|glider|viewmodel|held|fx|smoke|bomb|supply|stand|arrow|rocket|spark|splash/i;
 /** the two waterline slabs (m): ABOVE the surface (what the eye sees piercing it — its footprint) and BELOW it (proof
  *  that the object really stands in the water, not a deck / roof above it); a texel counts only when both see geometry
  *  within ~0.6 m (otherwise rocks whose tops stay a hand under the surface bake as filled white "fried eggs") */
@@ -295,7 +295,8 @@ export class ObstacleBake {
     const m = o as THREE.Mesh;
     const inst = (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.BatchedMesh).isBatchedMesh;
     if (!(m.isMesh || inst) || (o as THREE.SkinnedMesh).isSkinnedMesh) return false;
-    if (EXCLUDE.test(o.name) || o.userData.noFoam === true) return false;
+    if (EXCLUDE.test(o.name) || o.userData.noFoam === true || o.userData.gameRoot === true) return false;
+    for (let p = o.parent; p && p !== this.scene; p = p.parent) if (p.userData.noFoam === true || p.userData.gameRoot === true) return false;
     const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as THREE.Material | undefined;
     if (!mat || mat.transparent || (mat as THREE.MeshStandardMaterial).alphaTest > 0 || (mat as THREE.MeshStandardMaterial).alphaHash) return false;
     // tiny props (bananas, pebbles, shells) get no ring — a pile of them would bake into a foam blob

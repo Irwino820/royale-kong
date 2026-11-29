@@ -31,17 +31,21 @@ export function townInteriors(ctx: WorldCtx, parent: THREE.Object3D, rooms: Inte
   const eager = flag("nocull");
   const buildCell = async (c: (typeof list)[number]) => {
     c.state = 1;
-    // (perf: each cell its own group, hidden while the camera is well ABOVE every ceiling in it — from a roof
-    //  nobody sees into the rooms below; the poi-12 view camera has ~360 k tris of furniture under it)
-    c.g = new THREE.Group(); c.g.name = `${o.name}:int-cell`; root.add(c.g);
+    // (perf: each cell its own group, hidden while building and while the camera is well ABOVE every ceiling in it)
+    c.g = new THREE.Group(); c.g.name = `${o.name}:int-cell`; c.g.visible = false; root.add(c.g);
+    const eng = ctx as unknown as { beginSlice?: () => void; afterPaint?: () => Promise<void>; compileObjects?: (o: THREE.Object3D[]) => Promise<unknown> };
+    if (!eager) await eng.afterPaint?.();
+    eng.beginSlice?.();
     try { await buildInteriors(ctx, c.rooms, { parent: c.g, name: `${o.name}:int`, maxDist: showDist }); } catch (e) { console.warn(`[${o.name}] interiors failed`, e); }
+    if (!eager) try { await eng.compileObjects?.([c.g]); } catch { /* compiles on draw */ }
+    c.g.visible = eager || ctx.camera.position.y < c.top + 1.2;
     c.state = 2;
   };
   const pending = (maxD: number) => {
     const p = ctx.camera.position;
     return list.filter((c) => c.state === 0 && Math.hypot(c.x - p.x, c.z - p.z) < maxD).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   };
-  if (!eager) ctx.onUpdate(() => { const cy = ctx.camera.position.y; for (const c of list) if (c.g) c.g.visible = cy < c.top + 1.2; });
+  if (!eager) ctx.onUpdate(() => { const cy = ctx.camera.position.y; for (const c of list) if (c.g && c.state === 2) c.g.visible = cy < c.top + 1.2; });
   if (eager) { void (async () => { const rel = ctx.hold(`${o.name}:interiors`); for (const c of list) await buildCell(c); rel(); })(); return { cells: list.length }; }
   // screenshot pages: hold until the cells around the (final) view camera are furnished
   let release: (() => void) | null = ctx.shotMode ? ctx.hold(`${o.name}:interiors`) : null;

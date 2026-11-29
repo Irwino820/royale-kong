@@ -18,15 +18,16 @@ let B: Float32Array | null = null;
 let N = 0;
 let queued: Req | null = null;
 
-function buildVol(r: Req): Uint8Array {
+function buildVol(r: Req): Uint8Array | null {
   const { ox, oy, oz, nx, ny, nz, vs } = r;
-  const acc = new Uint8Array(nx * ny * nz);
+  let acc: Uint8Array | null = null;
   const X1 = ox + nx * vs, Y1 = oy + ny * vs, Z1 = oz + nz * vs;
   const b = B!;
   const q = vs * 0.25;
   for (let i = 0; i < N; i++) {
     const o = i * S;
     if (b[o + 13] < ox || b[o + 10] > X1 || b[o + 14] < oy || b[o + 11] > Y1 || b[o + 15] < oz || b[o + 12] > Z1) continue;
+    acc ??= new Uint8Array(nx * ny * nz);
     const i0 = Math.max(0, Math.floor((b[o + 10] - ox) / vs)), i1 = Math.min(nx - 1, Math.floor((b[o + 13] - ox) / vs));
     const j0 = Math.max(0, Math.floor((b[o + 11] - oy) / vs)), j1 = Math.min(ny - 1, Math.floor((b[o + 14] - oy) / vs));
     const k0 = Math.max(0, Math.floor((b[o + 12] - oz) / vs)), k1 = Math.min(nz - 1, Math.floor((b[o + 15] - oz) / vs));
@@ -45,6 +46,7 @@ function buildVol(r: Req): Uint8Array {
       if (n) { const idx = ii + nx * (j + ny * k); acc[idx] = Math.min(8, acc[idx] + n); }
     }
   }
+  if (!acc) return null;
   for (let i = 0; i < acc.length; i++) acc[i] = Math.min(255, acc[i] * 32);
   return acc;
 }

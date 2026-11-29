@@ -268,6 +268,34 @@ for (let i = 0; i < world.climbs.length; i++) {
 }
 console.log(`PASS  sunburst tower ladder physics climbability (${world.climbs.length}/${world.climbs.length} towers climbed & topped out cleanly)`);
 
+// 3e. Solid dome collision check: every Sunburst dome must have solid colliders AND block a player from walking through!
+{
+  const domePieces = SUNBURST_POIS_DATA.flatMap((poi) => poi.pieces.filter((pc) => pc.shape === "dome"));
+  assert.ok(domePieces.length >= 10, `expected ≥10 Sunburst domes, got ${domePieces.length}`);
+  for (const d of domePieces) {
+    assert.equal(d.collide, true, `dome at (${d.x.toFixed(1)}, ${d.y.toFixed(1)}, ${d.z.toFixed(1)}) has collide=false!`);
+  }
+  // Walk a player on the Mesa Citadel Keep rooftop straight toward the central copper dome — must be blocked outside its radius!
+  const keepDome = SUNBURST_POI_BY_ID["mesa-citadel"].pieces.find((pc) => pc.shape === "dome")!;
+  const p = makePlayer(99, 0, "dome-tester", false);
+  const startR = keepDome.w * 0.5 + 2.2;
+  p.st = PS.Ground; p.x = keepDome.x + startR; p.y = keepDome.y - 0.5; p.z = keepDome.z; p.grounded = true;
+  const inp = makeInput();
+  inp.yaw = Math.atan2(1, 0); // -X toward dome center
+  inp.mz = 1; inp.buttons = BTN.SPRINT;
+  for (let i = 0; i < 120; i++) stepPlayer(p, inp, world, DT);
+  const distToCenter = Math.hypot(p.x - keepDome.x, p.z - keepDome.z);
+  assert.ok(distToCenter >= keepDome.w * 0.45, `player walked through rooftop dome! dist=${distToCenter.toFixed(2)} < ${(keepDome.w * 0.45).toFixed(2)}`);
+  // Also drop a player directly onto the Emerald Oasis Shrine dome crown — must land on top of the dome, not fall through!
+  const oasisDome = SUNBURST_POI_BY_ID["emerald-oasis"].pieces.find((pc) => pc.shape === "dome")!;
+  const p2 = makePlayer(100, 0, "dome-drop", false);
+  p2.st = PS.Ground; p2.x = oasisDome.x; p2.y = oasisDome.y + oasisDome.h + 1.5; p2.z = oasisDome.z; p2.grounded = false;
+  const inp2 = makeInput();
+  for (let i = 0; i < 120; i++) stepPlayer(p2, inp2, world, DT);
+  assert.ok(p2.grounded && p2.y >= oasisDome.y + oasisDome.h * 0.85, `player fell through Oasis Shrine dome! y=${p2.y.toFixed(2)} vs apex ${(oasisDome.y + oasisDome.h).toFixed(2)}`);
+  console.log(`PASS  sunburst solid domes (${domePieces.length}/${domePieces.length} domes solid, rooftop walk blocked at r=${distToCenter.toFixed(2)}m, shrine crown landed at y=${p2.y.toFixed(2)}m)`);
+}
+
 // 4. Headless Battle Royale Match simulation on Sunburst Canyon!
 const match = new Match({ seed: 42, mode: "trios", world, warmupS: 2, humans: [] });
 match.startNow();

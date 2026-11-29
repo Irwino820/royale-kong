@@ -197,8 +197,9 @@ export class SmokeFx {
 
     if (typeof document !== "undefined") {
       const div = document.createElement("div");
-      div.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(ellipse 80% 80% at 50% 50%, rgba(206,220,230,0.86) 0%, rgba(154,174,188,0.92) 68%, rgba(114,134,148,0.96) 100%);will-change:opacity;";
-      document.body.appendChild(div);
+      div.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;background:radial-gradient(ellipse 80% 80% at 50% 50%, rgba(206,220,230,0.86) 0%, rgba(154,174,188,0.92) 68%, rgba(114,134,148,0.96) 100%);will-change:opacity;";
+      const ui = document.getElementById("ui");
+      if (ui?.parentNode) ui.parentNode.insertBefore(div, ui); else document.body.appendChild(div);
       this.hazeEl = div;
     }
 

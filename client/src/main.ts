@@ -562,8 +562,10 @@ kr.prepare = () => {
     const t0 = performance.now();
     const tick = setInterval(() => card.set(), 100);
     try { await streamDone; await prefabs; } catch (e) { report("prepare", e); }
+    urgent = false; kr.prepareUrgent = false; engine.sliceMs = 6; engine.suspended = false;
+    (kr.warmFlush as (() => void) | undefined)?.();
+    await nextFrame();
     clearInterval(tick);
-    engine.suspended = false;
     kr.prepareMs = Math.round(performance.now() - t0);
     card.remove();
     preparing = null;

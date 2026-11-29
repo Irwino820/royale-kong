@@ -304,13 +304,19 @@ export class FarMerge {
     r.setRenderTarget(prev);
     done.catch(() => undefined).then(() => {
       rt.dispose();
-      // first draw offscreen now (vertex buffers / VAOs of the merged geometry): the frame a POI first goes far never
-      // uploads megabytes of merged vertices (a landing / teleport hitch otherwise)
-      try { this.engine.warmDraw(list); } catch (e) { console.warn("[far-merge] warm", e); }
-      if (!this.pois.includes(p)) { for (const [proxy] of made) { proxy.removeFromParent(); proxy.geometry.dispose(); } return; }
-      for (const [proxy, meshes] of made) { p.proxies.push(proxy); for (const m of meshes) { gateVisible(m, p.gate); p.sources.push(m); } }
-      p.merged = [...new Set(p.sources.map((m) => rootOf.get(m as THREE.Mesh)!))];
-      p.state = "built";
+      // first draw offscreen ONE proxy per idle frame (spreads vertex buffer / VAO uploads across frames — never a spike)
+      let wi = 0;
+      this.engine.addIdle(() => {
+        if (!this.pois.includes(p)) { for (const [proxy] of made) { proxy.removeFromParent(); proxy.geometry.dispose(); } return true; }
+        if (wi < list.length) {
+          try { this.engine.warmDraw([list[wi++]]); } catch (e) { console.warn("[far-merge] warm", e); }
+          if (wi < list.length) return false;
+        }
+        for (const [proxy, meshes] of made) { p.proxies.push(proxy); for (const m of meshes) { gateVisible(m, p.gate); p.sources.push(m); } }
+        p.merged = [...new Set(p.sources.map((m) => rootOf.get(m as THREE.Mesh)!))];
+        p.state = "built";
+        return true;
+      });
     });
   }
 

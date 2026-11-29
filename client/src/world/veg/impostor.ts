@@ -567,6 +567,14 @@ export const IMP_GRADE = {
 }
 
 /** measure the scene environment's diffuse response (white Standard material, normals up / side / down) */
+/** analytical sky-hemisphere update for mid-match weather switches (0 ms — avoids synchronous readRenderTargetPixels GPU flush) */
+export function setImpostorLight(sun: THREE.DirectionalLight | undefined, z: THREE.Color, h: THREE.Color, gh: THREE.Color, gn: THREE.Color, envI: number) {
+  if (sun) IMP_LIGHT.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
+  const k = Math.max(0.05, envI);
+  IMP_LIGHT.uAmbUp.value.setRGB((z.r * 0.55 + h.r * 0.45) * k, (z.g * 0.55 + h.g * 0.45) * k, (z.b * 0.55 + h.b * 0.45) * k);
+  IMP_LIGHT.uAmbSide.value.setRGB((z.r * 0.125 + h.r * 0.375 + gh.r * 0.375 + gn.r * 0.125) * k, (z.g * 0.125 + h.g * 0.375 + gh.g * 0.375 + gn.g * 0.125) * k, (z.b * 0.125 + h.b * 0.375 + gh.b * 0.375 + gn.b * 0.125) * k);
+  IMP_LIGHT.uAmbDown.value.setRGB((gh.r * 0.45 + gn.r * 0.55) * k, (gh.g * 0.45 + gn.g * 0.55) * k, (gh.b * 0.45 + gn.b * 0.55) * k);
+}
 export function calibrateImpostorLight(renderer: THREE.WebGLRenderer, scene: THREE.Scene, sun?: THREE.DirectionalLight) {
   if (sun) IMP_LIGHT.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
   if (!scene.environment) return;
