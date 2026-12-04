@@ -3,7 +3,7 @@
 // it. Imports nothing heavy: the Mist Falls water comes in the message.
 import { paintRender, type MapRenderWater } from "./maprender";
 
-export interface MapRenderRequest { url: string; sizePx: number; half: number; water: MapRenderWater }
+export interface MapRenderRequest { url: string; sizePx: number; half: number; water: MapRenderWater | null }
 
 const ctx = self as unknown as { onmessage: ((e: MessageEvent<MapRenderRequest>) => void) | null; postMessage(m: unknown, t?: Transferable[]): void };
 ctx.onmessage = async (e) => {

@@ -257,6 +257,11 @@ export class GameInput {
       if (a === "crouch" && this.toggled.has(key)) this.toggled.delete(`sprint:${dev}`);
       if (a === "sprint" && this.toggled.has(key)) this.toggled.delete(`crouch:${dev}`);
     }
+    // Slide-cancel ergonomics: pressing Sprint or Jump (even with Hold-Sprint + Toggle-Crouch) always clears toggled crouch
+    if (this.rideSeat < 0 && !this.swimming()) {
+      const jumpCodes = kbm ? this.binds.jump : this.padCodes.jump;
+      if (codes("sprint").includes(code) || jumpCodes.includes(code)) this.toggled.delete(`crouch:${dev}`);
+    }
   }
   /** a player is driving the game: the mouse is captured, or they are on the controller (which needs no capture) */
   get engaged() { return this.locked || (device.pad && this.inMatch); }

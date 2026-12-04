@@ -146,40 +146,69 @@ async function getDesertMaterials(ctx: WorldCtx): Promise<MatMap> {
 
     // Default opaque POI materials to DoubleSide (with FrontSide shadows) so pressing to 0 m against walls, arches,
     // pyramids, skulls, crates, or decorative trims never turns them transparent / X-ray (early-Z rejects backfaces outside).
-    const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({
-      side: THREE.DoubleSide,
-      shadowSide: THREE.FrontSide,
-      ...p,
-    });
+    // When tileM > 0, scale UVs by each instance's physical size (w/h/d) in metres so long walls, bridges & silos never stretch.
+    const std = (p: THREE.MeshStandardMaterialParameters, tileM = 0) => {
+      const m = new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide,
+        shadowSide: THREE.FrontSide,
+        ...p,
+      });
+      if (tileM > 0 && (p.map || p.normalMap)) {
+        const inv = (1 / tileM).toFixed(4);
+        m.onBeforeCompile = (shader) => {
+          shader.vertexShader = shader.vertexShader.replace(
+            "#include <uv_vertex>",
+            `#include <uv_vertex>
+            {
+              vec3 sbSc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+              #ifdef USE_INSTANCING
+                sbSc *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+              #endif
+              vec3 sbAn = abs(normal);
+              vec2 sbDim = sbAn.y > 0.7 ? sbSc.xz : (sbAn.x > 0.7 ? sbSc.zy : sbSc.xy);
+              vec2 sbUv = uv * sbDim * ${inv};
+              #ifdef USE_MAP
+                vMapUv = sbUv;
+              #endif
+              #ifdef USE_NORMALMAP
+                vNormalMapUv = sbUv;
+              #endif
+            }`
+          );
+        };
+        m.customProgramCacheKey = () => `sb-uv-${tileM}`;
+      }
+      return m;
+    };
     const v2 = (s: number) => new THREE.Vector2(s, s);
     return {
-      sandstone:  std({ color: 0xe8c488, map: adobeD, normalMap: adobeN, normalScale: v2(0.7), roughness: 0.88, metalness: 0.02 }),
-      hieroglyph: std({ color: 0xf4d498, map: hierD, normalMap: hierN, normalScale: v2(1.0), roughness: 0.84, metalness: 0.04 }),
+      sandstone:  std({ color: 0xe8c488, map: adobeD, normalMap: adobeN, normalScale: v2(0.7), roughness: 0.88, metalness: 0.02 }, 4.0),
+      hieroglyph: std({ color: 0xf4d498, map: hierD, normalMap: hierN, normalScale: v2(1.0), roughness: 0.84, metalness: 0.04 }, 3.5),
       gold:       std({ color: 0xffca3a, emissive: 0x3b2200, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.78 }),
-      adobe:      std({ color: 0xf0d2a8, map: adobeD, normalMap: adobeN, normalScale: v2(0.55), roughness: 0.90 }),
-      terracotta: std({ color: 0xd97448, map: adobeD, normalMap: adobeN, normalScale: v2(0.6), roughness: 0.86, metalness: 0.02 }),
+      adobe:      std({ color: 0xf0d2a8, map: adobeD, normalMap: adobeN, normalScale: v2(0.55), roughness: 0.90 }, 4.0),
+      terracotta: std({ color: 0xd97448, map: adobeD, normalMap: adobeN, normalScale: v2(0.6), roughness: 0.86, metalness: 0.02 }, 4.0),
       awning:     std({ map: awningD, roughness: 0.85 }),
-      timber:     std({ color: 0xdcb486, map: timberD, normalMap: timberN, normalScale: v2(0.85), roughness: 0.88 }),
-      darkwood:   std({ color: 0x7c502e, map: timberD, normalMap: timberN, normalScale: v2(0.75), roughness: 0.90 }),
-      crate:      std({ color: 0xc28a4b, map: timberD, normalMap: timberN, normalScale: v2(0.7), roughness: 0.84, metalness: 0.04 }),
-      metal:      std({ color: 0xd0d6dc, map: metalD, normalMap: metalN, normalScale: v2(0.8), roughness: 0.52, metalness: 0.58 }),
-      rust:       std({ color: 0xc97448, map: metalD, normalMap: metalN, normalScale: v2(0.9), roughness: 0.76, metalness: 0.35 }),
+      timber:     std({ color: 0xdcb486, map: timberD, normalMap: timberN, normalScale: v2(0.85), roughness: 0.88 }, 3.2),
+      darkwood:   std({ color: 0x7c502e, map: timberD, normalMap: timberN, normalScale: v2(0.75), roughness: 0.90 }, 3.2),
+      crate:      std({ color: 0xc28a4b, map: timberD, normalMap: timberN, normalScale: v2(0.7), roughness: 0.84, metalness: 0.04 }, 2.2),
+      metal:      std({ color: 0xd0d6dc, map: metalD, normalMap: metalN, normalScale: v2(0.8), roughness: 0.52, metalness: 0.58 }, 3.5),
+      rust:       std({ color: 0xc97448, map: metalD, normalMap: metalN, normalScale: v2(0.9), roughness: 0.76, metalness: 0.35 }, 3.5),
       solar:      std({ map: solarD, roughness: 0.16, metalness: 0.68, emissive: 0x0b254a, emissiveIntensity: 0.22 }),
       glass:      std({ name: "sunburst:glass", color: 0x9be4f0, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.42 }),
-      redrock:    std({ color: 0xc45c36, map: adobeD, normalMap: adobeN, normalScale: v2(1.1), roughness: 0.92 }),
-      bone:       std({ color: 0xf2ead7, map: adobeD, normalMap: adobeN, normalScale: v2(0.45), roughness: 0.80 }),
+      redrock:    std({ color: 0xc45c36, map: adobeD, normalMap: adobeN, normalScale: v2(1.1), roughness: 0.92 }, 4.5),
+      bone:       std({ color: 0xf2ead7, map: adobeD, normalMap: adobeN, normalScale: v2(0.45), roughness: 0.80 }, 4.5),
       cactus:     std({ color: 0x3b8c42, roughness: 0.78 }),
-      canvas:     std({ color: 0xeed9b4, map: adobeD, roughness: 0.92 }),
+      canvas:     std({ color: 0xeed9b4, map: adobeD, roughness: 0.92 }, 3.5),
       glow:       std({ color: 0xffe478, emissive: 0xffaa22, emissiveIntensity: 1.65, roughness: 0.25, metalness: 0.1 }),
       // New architectural & infrastructure desert accents
       turquoise:  std({ map: tileD, roughness: 0.28, metalness: 0.14 }),
-      crimson:    std({ color: 0xb52b30, map: adobeD, roughness: 0.86, metalness: 0.02 }),
-      copper:     std({ color: 0xc87846, map: metalD, normalMap: metalN, normalScale: v2(0.6), roughness: 0.36, metalness: 0.72 }),
-      iron:       std({ color: 0x3d4248, map: metalD, normalMap: metalN, normalScale: v2(0.7), roughness: 0.56, metalness: 0.66 }),
-      plaster:    std({ color: 0xf7ebd4, map: adobeD, normalMap: adobeN, normalScale: v2(0.4), roughness: 0.88 }),
+      crimson:    std({ color: 0xb52b30, map: adobeD, roughness: 0.86, metalness: 0.02 }, 4.0),
+      copper:     std({ color: 0xc87846, map: metalD, normalMap: metalN, normalScale: v2(0.6), roughness: 0.36, metalness: 0.72 }, 3.2),
+      iron:       std({ color: 0x3d4248, map: metalD, normalMap: metalN, normalScale: v2(0.7), roughness: 0.56, metalness: 0.66 }, 3.0),
+      plaster:    std({ color: 0xf7ebd4, map: adobeD, normalMap: adobeN, normalScale: v2(0.4), roughness: 0.88 }, 4.0),
       water:      std({ color: 0x2ec8cf, emissive: 0x0b4c56, emissiveIntensity: 0.35, roughness: 0.12, metalness: 0.18, transparent: true, opacity: 0.84 }),
       rug:        std({ map: rugD, roughness: 0.94 }),
-      sandbag:    std({ map: bagD, roughness: 0.92 }),
+      sandbag:    std({ map: bagD, roughness: 0.92 }, 2.0),
       fire:       std({ color: 0x260a02, emissive: 0xd63600, emissiveIntensity: 0.72, roughness: 0.95 }),
       chrome:     std({ color: 0xe6edf4, roughness: 0.22, metalness: 0.84 }),
     };

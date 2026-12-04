@@ -96,7 +96,7 @@ export class StaticWorld {
   private gx0!: Int32Array; private gz0!: Int32Array;
   /** while a ray skips cells of its rectangle: the rectangle's first column / row (−1 = not skipping) */
   private tieX0 = -1; private tieZ0 = -1;
-  surf!: Uint8Array; noShoot!: Uint8Array; noWalk!: Uint8Array;
+  surf!: Uint8Array; noShoot!: Uint8Array; noWalk!: Uint8Array; cyl!: Uint8Array;
   /** boxes a tuk-tuk drives through (fences, hedges, crop stems — Box.noDrive), and the switch the vehicle step
    * sets around its own collision queries (shared/sim/vehicle.ts move): while on, movement and ground rays skip them */
   noDrive!: Uint8Array; drive = false;
@@ -139,7 +139,7 @@ export class StaticWorld {
     this.cos = new Float32Array(n); this.sin = new Float32Array(n);
     this.gx0 = new Int32Array(n); this.gz0 = new Int32Array(n);
     this.bx0 = new Float32Array(n); this.bx1 = new Float32Array(n); this.bz0 = new Float32Array(n); this.bz1 = new Float32Array(n);
-    this.surf = new Uint8Array(n); this.noShoot = new Uint8Array(n); this.noWalk = new Uint8Array(n); this.noDrive = new Uint8Array(n);
+    this.surf = new Uint8Array(n); this.noShoot = new Uint8Array(n); this.noWalk = new Uint8Array(n); this.noDrive = new Uint8Array(n); this.cyl = new Uint8Array(n);
     this.roundDx = new Int16Array(n).fill(ROUND_NONE); this.roundDz = new Int16Array(n);
     this.glass = null;
     const half = this.terrain.half + 200;
@@ -151,7 +151,7 @@ export class StaticWorld {
       this.cx[i] = b.c[0]; this.cy[i] = b.c[1]; this.cz[i] = b.c[2];
       this.hx[i] = b.h[0]; this.hy[i] = b.h[1] + (b.pitch ? Math.abs(dmath.sin(b.pitch)) * b.h[2] : 0); this.hz[i] = b.h[2];
       const yaw = b.yaw ?? 0; this.cos[i] = dmath.cos(yaw); this.sin[i] = dmath.sin(yaw);
-      this.surf[i] = surfaceIndex(b.surf); this.noShoot[i] = b.noShoot ? 1 : 0; this.noWalk[i] = b.noWalk ? 1 : 0; this.noDrive[i] = b.noDrive ? 1 : 0;
+      this.surf[i] = surfaceIndex(b.surf); this.noShoot[i] = b.noShoot ? 1 : 0; this.noWalk[i] = b.noWalk ? 1 : 0; this.noDrive[i] = b.noDrive ? 1 : 0; this.cyl[i] = b.cyl ? 1 : 0;
       if (b.round) { this.roundDx[i] = cm16(b.round[0] - this.cx[i]); this.roundDz[i] = cm16(b.round[1] - this.cz[i]); }
       if (this.surf[i] === GLASS_SURF && !b.noWalk && !b.pitch && isPaneBox(this.hx[i], this.hy[i], this.hz[i])) this.noShoot[i] = 1;   // glass: bullets break it, pass on
       const ex = Math.abs(this.cos[i]) * b.h[0] + Math.abs(this.sin[i]) * b.h[2];
@@ -183,7 +183,9 @@ export class StaticWorld {
       for (let k = this.cellStart[c]; k < this.cellStart[c + 1]; k++) {
         const i = this.cellItems[k];
         if (!flag[i] || this.cy[i] + this.hy[i] < y0 || this.cy[i] - this.hy[i] > y1) continue;
-        const dx = x - this.cx[i], dz = z - this.cz[i], lx = dx * this.cos[i] + dz * this.sin[i], lz = -dx * this.sin[i] + dz * this.cos[i];
+        const dx = x - this.cx[i], dz = z - this.cz[i];
+        if (this.cyl[i]) { const s = this.hx[i] + r; if (dx * dx + dz * dz < s * s) return i; continue; }
+        const lx = dx * this.cos[i] + dz * this.sin[i], lz = -dx * this.sin[i] + dz * this.cos[i];
         if (Math.abs(lx) < this.hx[i] + r && Math.abs(lz) < this.hz[i] + r) return i;
       }
     }
@@ -428,22 +430,30 @@ export class StaticWorld {
         if (capBot >= top || capTop <= bot + CEIL_TOL) continue;
         const dx = px - this.cx[i], dz = pz - this.cz[i];
         const cs = this.cos[i], sn = this.sin[i];
-        const lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs;
-        const hx = this.hx[i], hz = this.hz[i];
-        const sx = lx >= 0 ? 1 : -1, sz = lz >= 0 ? 1 : -1;
-        const ox = sx * lx - hx, oz = sz * lz - hz;       // > 0 = outside that slab
+        const isCyl = this.cyl[i] !== 0;
         let nx: number, nz: number, side: number;
-        if (ox <= 0 && oz <= 0) {                          // centre inside the footprint: out through the nearest face
-          if (-ox < -oz) { nx = sx; nz = 0; side = r - ox; } else { nx = 0; nz = sz; side = r - oz; }
-        } else if (oz <= 0) { if (ox >= r) continue; nx = sx; nz = 0; side = r - ox; }
-        else if (ox <= 0) { if (oz >= r) continue; nx = 0; nz = sz; side = r - oz; }
-        else {
-          const d2 = ox * ox + oz * oz; if (d2 >= r * r) continue;
-          const fx = r - ox, fz = r - oz;
-          // corner skin: a corner that sticks out ≤ LIP past a face is treated square (slide along that face)
-          if (fz <= LIP && fz <= fx) { nx = 0; nz = sz; side = fz; }
-          else if (fx <= LIP) { nx = sx; nz = 0; side = fx; }
-          else { const d = Math.sqrt(d2); nx = sx * ox / d; nz = sz * oz / d; side = r - d; }
+        if (isCyl) {
+          const sum = this.hx[i] + r, d2 = dx * dx + dz * dz;
+          if (d2 >= sum * sum) continue;
+          if (d2 > 1e-12) { const d = Math.sqrt(d2); nx = dx / d; nz = dz / d; side = sum - d; }
+          else { nx = 1; nz = 0; side = sum; }
+        } else {
+          const lx = dx * cs + dz * sn, lz = -dx * sn + dz * cs;
+          const hx = this.hx[i], hz = this.hz[i];
+          const sx = lx >= 0 ? 1 : -1, sz = lz >= 0 ? 1 : -1;
+          const ox = sx * lx - hx, oz = sz * lz - hz;       // > 0 = outside that slab
+          if (ox <= 0 && oz <= 0) {                          // centre inside the footprint: out through the nearest face
+            if (-ox < -oz) { nx = sx; nz = 0; side = r - ox; } else { nx = 0; nz = sz; side = r - oz; }
+          } else if (oz <= 0) { if (ox >= r) continue; nx = sx; nz = 0; side = r - ox; }
+          else if (ox <= 0) { if (oz >= r) continue; nx = 0; nz = sz; side = r - oz; }
+          else {
+            const d2 = ox * ox + oz * oz; if (d2 >= r * r) continue;
+            const fx = r - ox, fz = r - oz;
+            // corner skin: a corner that sticks out ≤ LIP past a face is treated square (slide along that face)
+            if (fz <= LIP && fz <= fx) { nx = 0; nz = sz; side = fz; }
+            else if (fx <= LIP) { nx = sx; nz = 0; side = fx; }
+            else { const d = Math.sqrt(d2); nx = sx * ox / d; nz = sz * oz / d; side = r - d; }
+          }
         }
         if (n >= MAXC) return n;
         const upDist = top - capBot, downDist = capTop - bot;
@@ -456,7 +466,8 @@ export class StaticWorld {
           else { this.wallRound = true; if (side > this.roundD) { this.roundD = side; this.roundX = this.cx[i] + rdx * 0.01; this.roundZ = this.cz[i] + this.roundDz[i] * 0.01; } }
         }
         this.cI[n] = i; this.cK[n] = kind; this.cD[n] = side + (kind === 2 ? 0.001 : 0);
-        this.cNX[n] = nx * cs - nz * sn; this.cNZ[n] = nx * sn + nz * cs;
+        if (isCyl) { this.cNX[n] = nx; this.cNZ[n] = nz; }
+        else { this.cNX[n] = nx * cs - nz * sn; this.cNZ[n] = nx * sn + nz * cs; }
         n++;
       }
     }
@@ -540,6 +551,7 @@ export class StaticWorld {
   /** horizontal penetration of a circle (x, z, r) into box i's footprint (0 = clear) */
   private sideDepth(i: number, x: number, z: number, r: number): number {
     const dx = x - this.cx[i], dz = z - this.cz[i];
+    if (this.cyl[i]) { const d = Math.sqrt(dx * dx + dz * dz), sum = this.hx[i] + r; return d < sum ? sum - d : 0; }
     const lx = dx * this.cos[i] + dz * this.sin[i], lz = -dx * this.sin[i] + dz * this.cos[i];
     const ox = Math.abs(lx) - this.hx[i], oz = Math.abs(lz) - this.hz[i];
     if (ox <= 0 && oz <= 0) return r - Math.max(ox, oz);
@@ -619,9 +631,12 @@ export class StaticWorld {
       const i = viaB ? this.BKI[k] : this.LB[k], top = this.cy[i] + this.hy[i];
       if (top < ylo || top > yhi || top < gy - 0.02) continue;
       const dx = cx - this.cx[i], dz = cz - this.cz[i];
-      const lx = dx * this.cos[i] + dz * this.sin[i], lz = -dx * this.sin[i] + dz * this.cos[i];
-      // a capsule stands on a top its circle overlaps (the solver lifts it there), not only where its centre is over it
-      if (Math.abs(lx) > this.hx[i] + rf || Math.abs(lz) > this.hz[i] + rf) continue;
+      if (this.cyl[i]) { const s = this.hx[i] + rf; if (dx * dx + dz * dz > s * s) continue; }
+      else {
+        const lx = dx * this.cos[i] + dz * this.sin[i], lz = -dx * this.sin[i] + dz * this.cos[i];
+        // a capsule stands on a top its circle overlaps (the solver lifts it there), not only where its centre is over it
+        if (Math.abs(lx) > this.hx[i] + rf || Math.abs(lz) > this.hz[i] + rf) continue;
+      }
       // levels a few cm apart are one floor (a plaza slab 5 cm over the terrain): keep the higher, where the capsule rests
       let dup = false; for (let j = 0; j < n; j++) if (Math.abs(LV[base + j] - top) < LEVEL_MERGE) { if (top > LV[base + j]) LV[base + j] = top; dup = true; break; }
       if (!dup) LV[base + n++] = top;
@@ -937,14 +952,34 @@ export class StaticWorld {
     // Exact Y-slab rejection before the x/z transforms. Keep the original slab order below
     // for survivors so equal-distance axes retain their original normal and hit semantics.
     const yo = oy - this.cy[i], yh = this.hy[i];
+    let ty0 = -Infinity, ty1 = Infinity, ySign = 0;
     if (Math.abs(dy) < 1e-9) { if (yo < -yh || yo > yh) return; }
     else {
       const yi = 1 / dy; let yl = (-yh - yo) * yi, yu = (yh - yo) * yi;
-      if (yl > yu) { const tmp = yl; yl = yu; yu = tmp; }
+      ySign = -1;
+      if (yl > yu) { const tmp = yl; yl = yu; yu = tmp; ySign = 1; }
       if (Math.max(0, yl) > Math.min(out.t, yu)) return;
+      ty0 = yl; ty1 = yu;
+    }
+    const rx = ox - this.cx[i], rz = oz - this.cz[i];
+    if (this.cyl[i]) {
+      const R = this.hx[i], a = dx * dx + dz * dz, b = rx * dx + rz * dz, cv = rx * rx + rz * rz - R * R;
+      let tc0 = -Infinity, tc1 = Infinity;
+      if (a < 1e-12) { if (cv > 0) return; }
+      else {
+        const disc = b * b - a * cv; if (disc < 0) return;
+        const sq = Math.sqrt(disc); tc0 = (-b - sq) / a; tc1 = (-b + sq) / a;
+      }
+      const tEnter = ty0 > tc0 ? ty0 : tc0, tExit = Math.min(out.t, ty1, tc1);
+      if (tEnter <= 0 || tEnter > tExit) return;
+      if (tEnter === out.t && !(this.tieZ0 >= 0 && out.box >= 0 && this.walkedFirst(i, out.box))) return;
+      out.hit = true; out.t = tEnter; out.box = i; out.surf = this.surf[i];
+      out.x = ox + dx * tEnter; out.y = oy + dy * tEnter; out.z = oz + dz * tEnter;
+      if (ty0 >= tc0) { out.nx = 0; out.ny = ySign; out.nz = 0; }
+      else { const hx = rx + dx * tEnter, hz = rz + dz * tEnter, inv = 1 / (dmath.hypot(hx, hz) || 1); out.nx = hx * inv; out.ny = 0; out.nz = hz * inv; }
+      return;
     }
     const c = this.cos[i], s = this.sin[i];
-    const rx = ox - this.cx[i], rz = oz - this.cz[i];
     const lox = rx * c + rz * s, loz = -rx * s + rz * c, loy = oy - this.cy[i];
     const ldx = dx * c + dz * s, ldz = -dx * s + dz * c, ldy = dy;
     let tmin = 0, tmax = out.t, axis = -1, sign = 0;

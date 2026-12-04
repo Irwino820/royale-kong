@@ -585,7 +585,7 @@ export async function createViewModel(fxRef: () => VmFx | null, onBuilt?: (o: TH
   let pending: { dur: number; el: number; at: number } | null = null;
   const CANCEL_S = 0.2;
   let scoped = false, scopeK = 0, adsOn = false, adsK = 0;
-  let bobPhase = 0, bobAmt = 0, sprintK = 0, crouchK = 0, airK = 0, wasGrounded = true, t = 0;
+  let bobPhase = 0, bobAmt = 0, sprintK = 0, crouchK = 0, slideK = 0, airK = 0, wasGrounded = true, t = 0;
   /** sprint / ADS blends are critically damped 2nd-order (no velocity step when they start = no pop) */
   let sprintV = 0, adsV = 0, shellTiltV = 0, scopeV = 0;
   const crit = (x: number, v: number, target: number, w: number, dt: number): [number, number] => { const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; for (let i = 0; i < n; i++) { v += ((target - x) * w * w - 2 * w * v) * h; x += v * h; } return [x, v]; };
@@ -1131,9 +1131,9 @@ export async function createViewModel(fxRef: () => VmFx | null, onBuilt?: (o: TH
       if (FP3) stepAir(dt);
       if (drawPending && airMode === 0) { drawPending = false; equipT = 0; }
       if (holsterT >= 0) {
-        holsterT += dt / (FP3 ? 0.2 : 0.16);
+        holsterT += dt / (FP3 ? 0.13 : 0.11);
         if (holsterT >= 1) { holsterT = -1; show(next, nextRarity); }
-      } else if (equipT < 1 && airMode === 0) equipT = Math.min(1, equipT + dt / (FP3 ? 0.4 : 0.32));
+      } else if (equipT < 1 && airMode === 0) equipT = Math.min(1, equipT + dt / (FP3 ? 0.23 : 0.20));
       sway.visible = airMode === 0;
       object.userData.draw = airMode === 0 && holsterT < 0 ? equipT : 0;   // tools: 1 = the gun is fully drawn
       if (!cur) return;
@@ -1146,6 +1146,7 @@ export async function createViewModel(fxRef: () => VmFx | null, onBuilt?: (o: TH
       if (FP3) [sprintK, sprintV] = crit(sprintK, sprintV, m.sprint && m.speed > 3 && m.grounded && reloadT < 0 ? 1 : 0, 11, dt);
       else sprintK += ((m.sprint && m.speed > 3 && m.grounded && reloadT < 0 ? 1 : 0) - sprintK) * Math.min(1, dt * 9);
       crouchK += ((m.crouch ? 1 : 0) - crouchK) * Math.min(1, dt * 10);
+      slideK += (((m.slide && m.grounded) ? 1 : 0) - slideK) * Math.min(1, dt * 15);
       airK += ((m.grounded ? 0 : 1) - airK) * Math.min(1, dt * 6);
       if (m.grounded && !wasGrounded) land.v.y -= 1.1;
       wasGrounded = m.grounded;
@@ -1162,7 +1163,7 @@ export async function createViewModel(fxRef: () => VmFx | null, onBuilt?: (o: TH
       swayPos.target.set(-lx * 0.00022, ly * 0.00018, 0).multiplyScalar(steady);
       swayRot.step(dt); swayPos.step(dt); kickPos.step(dt); kickRot.step(dt); land.step(dt);
       kickPos.target.set(0, 0, 0); kickRot.target.set(0, 0, 0);
-      const bk = 1 - 0.75 * adsK;
+      const bk = (1 - 0.75 * adsK) * (1 - 0.75 * slideK);
       const bx = Math.sin(bobPhase) * 0.012 * bobAmt * (1 + sprintK * 0.8) * bk;
       const by = (-Math.abs(Math.cos(bobPhase)) * 0.011 * bobAmt * (1 + sprintK) + Math.sin(t * 1.6) * 0.0022) * bk;
       const br = Math.sin(bobPhase) * 0.02 * bobAmt * bk;
@@ -1177,6 +1178,10 @@ export async function createViewModel(fxRef: () => VmFx | null, onBuilt?: (o: TH
       // the sprint carry also drifts in toward the centre (the hold sits next to the hotbar: the bob swung the stock onto it)
       px -= sprintK * (FP3 ? 0.05 : 0.02); py -= sprintK * 0.06; rx -= sprintK * 0.3; ry += sprintK * 0.28; rz += sprintK * 0.22;
       py -= crouchK * 0.012; rz += crouchK * 0.06;
+      // tactical canted stance while sliding (Apex/Warzone feel; smoothly blends out into ADS/scope or slide-cancel)
+      if (slideK > 0.001) {
+        px -= slideK * 0.022; py -= slideK * 0.024; rz += slideK * 0.22; rx += slideK * 0.03;
+      }
       if (hold) {
         // ADS (every gun): the sight point onto the view axis; the sniper's scope raise uses its own sight point
         const k = smooth01(Math.max(adsK, scopeK));

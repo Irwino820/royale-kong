@@ -119,8 +119,9 @@ export const SLIDE_ENTRY = 6.2;
 export const SLIDE_DECEL = 6.2;
 export const SLIDE_END_V = 3.2;
 export const SLIDE_SLOPE = 0.9;
-export const SLIDE_STEER = 1.8;
-export const SLIDE_CD = 1.1;
+export const SLIDE_STEER = 2.2;
+export const SLIDE_CD = 0.65;
+export const SLIDE_CANCEL_MIN_S = 0.08;
 export const SLIDE_MAX_V = 16;
 
 // ---- drop
@@ -144,7 +145,7 @@ export const CHUTE_CUT_HOLD_S = 1;           // hold jump this long while glidin
 export const REDEPLOY_ALT = 320;
 
 // ---- combat timing
-export const SWAP_S = 0.35;
+export const SWAP_S = 0.22;
 export const MAX_REWIND_TICKS = 21;          // 350 ms lag compensation cap (server never evaluates a shot older than this);
                                              // covers ~95 % of shots up to ~270 ms RTT (RTT + interp delay); history is 533 ms
 export const HISTORY_TICKS = 32;

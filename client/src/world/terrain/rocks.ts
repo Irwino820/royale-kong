@@ -215,10 +215,10 @@ function gridBox(sx: number, sy: number, sz: number, r: number, dx: number, dy: 
 }
 /** per material: nominal size (m), bevel radius (m), [HI, LO, FAR] grid steps (dx, dy) */
 const COLUMN_GEO: Partial<Record<Mat, { size: [number, number, number]; r: number; steps: Array<[number, number]>; back: boolean }>> = {
-  // (1.4 m vertical-edge radius — rounded buttresses, not cardboard boxes)
-  block: { size: [9, 11, 14], r: 1.4, steps: [[0.6, 0.38], [2.2, 1.1], [4.5, 3.2]], back: false },
-  slab: { size: [11, 11, 14], r: 2.2, steps: [[0.7, 0.45], [2.4, 1.3], [4.5, 3.4]], back: false },
-  basalt: { size: [9, 11, 14], r: 0.6, steps: [[0.5, 0.42], [2.2, 1.2], [4.5, 3.4]], back: false },
+  // (1.4 m vertical-edge radius — rounded buttresses, not cardboard boxes; back closed so freestanding rocks on both maps are solid 360°)
+  block: { size: [9, 11, 14], r: 1.4, steps: [[0.6, 0.38], [2.2, 1.1], [4.5, 3.2]], back: true },
+  slab: { size: [11, 11, 14], r: 2.2, steps: [[0.7, 0.45], [2.4, 1.3], [4.5, 3.4]], back: true },
+  basalt: { size: [9, 11, 14], r: 0.6, steps: [[0.5, 0.42], [2.2, 1.2], [4.5, 3.4]], back: true },
   // (one instance per stack mass, 10–40 m tall: built at 30 m nominal height so the rows stay ~0.4–0.5 m apart)
   // (corner radius 4.2 — rounded, not rectangular columns)
   stack: { size: [12, 30, 12], r: STACK_CORNER * 12, steps: [[0.7, 0.42], [1.8, 1.0], [3.4, 2.6]], back: true },

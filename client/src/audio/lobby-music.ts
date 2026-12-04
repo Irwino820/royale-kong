@@ -3,10 +3,10 @@
 // dance-emote ducking, tab-visibility pause, and live master × lobby-music volume control.
 import { preferences } from "../settings/preferences";
 
-/** Peak gain at master=1, music=1 so the lobby soundtrack sits warmly behind UI clicks & hero voice */
-const MAX_GAIN = 0.56;
+/** Peak gain at master=1, music=1 so the lobby soundtrack sits softly as ambient background music (~-14 to -22 dB) */
+const MAX_GAIN = 0.20;
 /** Multiplier while a Wardrobe dance emote preview is playing */
-const DUCK_MULT = 0.08;
+const DUCK_MULT = 0.12;
 
 function pickAudioExt(): "ogg" | "m4a" {
   if (typeof Audio === "undefined") return "ogg";
@@ -54,7 +54,8 @@ export class LobbyMusic {
   private targetVol(): number {
     if (!this.active || document.hidden) return 0;
     const p = preferences.value;
-    const v = p.master * p.music * MAX_GAIN * (this.ducked ? DUCK_MULT : 1);
+    const curve = Math.pow(Math.max(0, Math.min(1, p.music)), 1.5);
+    const v = p.master * curve * MAX_GAIN * (this.ducked ? DUCK_MULT : 1);
     return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
   }
 

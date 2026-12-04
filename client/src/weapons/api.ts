@@ -5,7 +5,7 @@ import type * as THREE from "three";
 import type { ConsumableId, Rarity, WeaponId } from "../../../shared/world/map";
 import type { Surface } from "../../../shared/world/colliders";
 
-export interface ViewModelMotion { speed: number; grounded: boolean; sprint: boolean; crouch: boolean; lookDX: number; lookDY: number }
+export interface ViewModelMotion { speed: number; grounded: boolean; sprint: boolean; crouch: boolean; slide?: boolean; lookDX: number; lookDY: number }
 
 /** first-person arms + held weapon. Its object is parented to the camera by gameplay. */
 export interface ViewModel {

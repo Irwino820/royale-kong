@@ -8,8 +8,9 @@ import { fileURLToPath } from "node:url";
 import { POIS, WEAPONS } from "../../shared/world/map";
 import { setActiveMap, SUNBURST_POIS } from "../../shared/world/maps";
 import { Terrain } from "../../shared/world/terrain";
-import { decodeTerrainFile } from "../../shared/world/terrain-gen";
+import { decodeTerrainFile, terrainRocks } from "../../shared/world/terrain-gen";
 import { buildStaticWorld } from "../../shared/sim/static-world";
+import { makeHit } from "../../shared/sim/world";
 import { SUNBURST_POIS_DATA, SUNBURST_POI_BY_ID } from "../../shared/pois/sunburst/index";
 import { lootSpots } from "../../shared/sim/loot-spots";
 import { fleetSpots, isletSpots } from "../../shared/sim/tuk-spots";
@@ -180,6 +181,23 @@ for (const poi of SUNBURST_POIS_DATA) {
     }
   }
 }
+// Verify ZERO floating / exposed-bottom terrain rocks across Sunburst Canyon
+{
+  const rocks = terrainRocks(td);
+  assert.ok(rocks.length >= 150, `expected >=150 Sunburst terrain rocks, got ${rocks.length}`);
+  for (const r of rocks) {
+    if (r.kind === "stack") continue;
+    const bot = r.y - r.sy * 0.5;
+    const c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+    let minG = Infinity;
+    for (const dx of [-r.sx * 0.42, 0, r.sx * 0.42]) {
+      for (const dz of [-r.sz * 0.42, 0, r.sz * 0.42]) {
+        minG = Math.min(minG, terrain.height(r.x + dx * c + dz * s, r.z - dx * s + dz * c));
+      }
+    }
+    assert.ok(bot <= minG + 0.05, `FLOATING Sunburst rock (${r.kind}) at (${r.x.toFixed(1)}, ${r.z.toFixed(1)}): bottom=${bot.toFixed(2)} > minGround=${minG.toFixed(2)}`);
+  }
+}
 // Verify Bone Ridge 2.0 rich detail counts (sculpted skeleton + excavation outpost)
 assert.ok(SUNBURST_POI_BY_ID["bone-ridge"].pieces.length >= 260, `expected rich Bone Ridge 2.0 (>=260 pieces), got ${SUNBURST_POI_BY_ID["bone-ridge"].pieces.length}`);
 console.log(`PASS  sunburst grounding & Bone Ridge 2.0 (${SUNBURST_POI_BY_ID["bone-ridge"].pieces.length} pieces, 0 floating buildings/obelisks)`);
@@ -294,6 +312,48 @@ console.log(`PASS  sunburst tower ladder physics climbability (${world.climbs.le
   for (let i = 0; i < 120; i++) stepPlayer(p2, inp2, world, DT);
   assert.ok(p2.grounded && p2.y >= oasisDome.y + oasisDome.h * 0.85, `player fell through Oasis Shrine dome! y=${p2.y.toFixed(2)} vs apex ${(oasisDome.y + oasisDome.h).toFixed(2)}`);
   console.log(`PASS  sunburst solid domes (${domePieces.length}/${domePieces.length} domes solid, rooftop walk blocked at r=${distToCenter.toFixed(2)}m, shrine crown landed at y=${p2.y.toFixed(2)}m)`);
+}
+
+// 3f. Exact circular (non-square) collision around round structures: domes, water towers & refinery silos!
+{
+  const checkDiagApproach = (label: string, cx: number, cz: number, floorY: number, visualR: number, startOff: number) => {
+    const p = makePlayer(101, 0, "round-tester", false);
+    const invSqrt2 = Math.SQRT1_2;
+    p.st = PS.Ground; p.x = cx + startOff * invSqrt2; p.y = floorY + 0.05; p.z = cz + startOff * invSqrt2; p.grounded = true;
+    const inp = makeInput();
+    // Walk straight inward along 45° diagonal (-1, -1) toward center (cx, cz)
+    inp.yaw = Math.atan2(1, 1);
+    inp.mz = 1; inp.buttons = BTN.SPRINT;
+    for (let i = 0; i < 160; i++) stepPlayer(p, inp, world, DT);
+    const r = Math.hypot(p.x - cx, p.z - cz);
+    const expectedR = visualR + 0.38; // PLAYER_R ≈ 0.38 m
+    const oldSquareCornerR = visualR * Math.SQRT2 + 0.38;
+    assert.ok(r >= visualR + 0.25 && r <= expectedR + 0.20,
+      `${label}: diagonal walk stopped at r=${r.toFixed(2)}m (expected ~${expectedR.toFixed(2)}m, old square AABB corner was ${oldSquareCornerR.toFixed(2)}m)`);
+    return r;
+  };
+  // 1) Cactus Gulch water tower barrel (w=5.8 -> r=2.90m, platform top y=11+11.3=22.3m)
+  const gulchTank = SUNBURST_POI_BY_ID["cactus-gulch"].pieces.find((pc) => pc.shape === "cyl" && pc.w > 5.0)!;
+  const rTank = checkDiagApproach("Cactus Gulch Water Tower", gulchTank.x, gulchTank.z, 11 + 11.3, gulchTank.w * 0.5, 4.4);
+  // 2) Emerald Oasis villa rooftop dome + drum (w=5.9 drum -> r=2.95m)
+  const oasisVillaDrum = SUNBURST_POI_BY_ID["emerald-oasis"].pieces.find((pc) => pc.shape === "cyl" && Math.abs(pc.w - 5.9) < 0.25)!;
+  const rDome = checkDiagApproach("Emerald Oasis Villa Dome", oasisVillaDrum.x, oasisVillaDrum.z, oasisVillaDrum.y - oasisVillaDrum.h * 0.5, oasisVillaDrum.w * 0.5, 5.2);
+  // 3) Dune Refinery giant 13.5 m silo (r=6.75m -> old square corner stuck out 2.80 m into thin air!)
+  const silo = SUNBURST_POI_BY_ID["dune-refinery"].pieces.find((pc) => pc.shape === "cyl" && pc.w > 13.0)!;
+  const rSilo = checkDiagApproach("Dune Refinery Silo", silo.x, silo.z, 16, silo.w * 0.5, 11.5);
+  // 4) Bullet raycast grazing outside the 45° diagonal curve of the silo (inside the old square AABB!) must NOT hit invisible air
+  const hit = makeHit();
+  const sR = silo.w * 0.5;
+  const graze = sR + 0.25;
+  const gx = silo.x + graze * Math.SQRT1_2, gz = silo.z + graze * Math.SQRT1_2;
+  world.raycast(gx - 8 * Math.SQRT1_2, silo.y, gz + 8 * Math.SQRT1_2, Math.SQRT1_2, 0, -Math.SQRT1_2, 16, hit, true);
+  assert.ok(!hit.hit || Math.hypot(hit.x - silo.x, hit.z - silo.z) > sR + 1.5,
+    `bullet hit phantom square corner of silo! hit at dist=${Math.hypot(hit.x - silo.x, hit.z - silo.z).toFixed(2)}m vs R=${sR.toFixed(2)}m`);
+  // Direct ray into the silo curved wall must hit right at radius sR with radial normal!
+  world.raycast(silo.x + 12 * Math.SQRT1_2, silo.y, silo.z + 12 * Math.SQRT1_2, -Math.SQRT1_2, 0, -Math.SQRT1_2, 16, hit, true);
+  assert.ok(hit.hit && Math.abs(Math.hypot(hit.x - silo.x, hit.z - silo.z) - sR) < 0.05,
+    `direct diagonal ray missed silo wall! hit=${hit.hit} r=${Math.hypot(hit.x - silo.x, hit.z - silo.z).toFixed(2)} vs ${sR.toFixed(2)}`);
+  console.log(`PASS  sunburst exact circular colliders (water-tower r=${rTank.toFixed(2)}m, oasis-dome r=${rDome.toFixed(2)}m, silo r=${rSilo.toFixed(2)}m, raycast exact)`);
 }
 
 // 4. Headless Battle Royale Match simulation on Sunburst Canyon!

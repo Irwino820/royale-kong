@@ -303,8 +303,7 @@ function decodeImpostor(buf: ArrayBuffer): THREE.BufferGeometry {
 }
 
 async function loadImpostors(engine: Engine, w: World, out: Map<string, THREE.Mesh>) {
-  if (isSunburst()) return;
-  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") + "/assets/far/";
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") + (isSunburst() ? "/assets/far-sunburst/" : "/assets/far/");
   const scope = resources.root.child("far-impostors");
   // (double-sided for base geometry because the bake merges leaf cards and cliff shells drawn DoubleSide at the POI;
   // group 1 uses FrontSide for strictly downward-facing undersides so box/container/building bottoms never z-fight from

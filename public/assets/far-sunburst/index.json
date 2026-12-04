@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "pois": {
+    "banana-pyramid": {
+      "hash": "7a22d47147f4fe3c",
+      "bin": "7a22d47147f4fe3c",
+      "tris": 5992,
+      "bytes": 75352
+    },
+    "emerald-oasis": {
+      "hash": "787da70076d1cb75",
+      "bin": "787da70076d1cb75",
+      "tris": 6000,
+      "bytes": 74500
+    },
+    "sunburst-bazaar": {
+      "hash": "fe0613e515f7ef90",
+      "bin": "fe0613e515f7ef90",
+      "tris": 6000,
+      "bytes": 76792
+    },
+    "redrock-canyon": {
+      "hash": "3994bc9151275ac1",
+      "bin": "3994bc9151275ac1",
+      "tris": 6000,
+      "bytes": 73880
+    },
+    "mesa-citadel": {
+      "hash": "42a86640ce1f56fa",
+      "bin": "42a86640ce1f56fa",
+      "tris": 6000,
+      "bytes": 75060
+    },
+    "dune-refinery": {
+      "hash": "f6f1e914e0e04083",
+      "bin": "f6f1e914e0e04083",
+      "tris": 5604,
+      "bytes": 65804
+    },
+    "skyship-wreck": {
+      "hash": "22d7ad8305442895",
+      "bin": "22d7ad8305442895",
+      "tris": 4996,
+      "bytes": 58616
+    },
+    "cactus-gulch": {
+      "hash": "330efc313d147d84",
+      "bin": "330efc313d147d84",
+      "tris": 6000,
+      "bytes": 71920
+    },
+    "solar-spire": {
+      "hash": "06b8dfcaf5d59650",
+      "bin": "06b8dfcaf5d59650",
+      "tris": 5628,
+      "bytes": 66628
+    },
+    "mirage-docks": {
+      "hash": "abc3d5e92a2132a1",
+      "bin": "abc3d5e92a2132a1",
+      "tris": 6000,
+      "bytes": 70760
+    },
+    "scorpion-arch": {
+      "hash": "8d68ab0280e88509",
+      "bin": "8d68ab0280e88509",
+      "tris": 6000,
+      "bytes": 70420
+    },
+    "bone-ridge": {
+      "hash": "19642e114df9a414",
+      "bin": "19642e114df9a414",
+      "tris": 6000,
+      "bytes": 75540
+    }
+  }
+}

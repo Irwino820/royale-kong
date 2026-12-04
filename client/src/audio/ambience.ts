@@ -4,6 +4,7 @@
 // spatial one-shots sprinkled around you. Indoors, the outside is muffled and a room tone fades in. Inside the storm
 // the island goes dull and the storm roars.
 import { POIS, type PoiId } from "../../../shared/world/map";
+import { isSunburst } from "../../../shared/world/maps";
 import { AMB_DB } from "./bank";
 import type { V3, Probe } from "./world";
 import type { Engine } from "./index";
@@ -98,11 +99,12 @@ export class Ambience {
       const q = POIS.find((p) => p.id === id);
       if (q) this.points.push({ group: "amb/lab", pos: [q.x, 0, q.z], h: null, cur: 0, target: 0, ref: 12, max: 95, db: AMB_DB["amb/lab"], occ: 0 });
     }
+    const desert = isSunburst();
     const S = (group: string, every: [number, number], weight: Sprinkle["weight"], db: number, place: Sprinkle["place"]): Sprinkle => ({ group, every, weight, db, place, next: every[0] * this.e.ambRnd() });
     this.sprinkles = [
-      S("amb1/parrot", [4, 11], (w) => Math.max(w.jungle, w.canopy * 0.9), -7, "canopy"),
-      S("amb1/piha", [9, 22], (w) => w.jungle, -8, "canopy"),
-      S("amb1/monkey", [14, 32], (w) => w.jungle, -9, "canopy"),
+      S("amb1/parrot", [4, 11], (w) => desert ? 0 : Math.max(w.jungle, w.canopy * 0.9), -7, "canopy"),
+      S("amb1/piha", [9, 22], (w) => desert ? 0 : w.jungle, -8, "canopy"),
+      S("amb1/monkey", [14, 32], (w) => desert ? 0 : w.jungle, -9, "canopy"),
       S("amb1/flutter", [10, 25], (w) => Math.max(w.jungle, w.meadow) * 0.8, -12, "canopy"),
       S("amb1/gull", [5, 12], (w) => Math.max(w.harbor, w.surf * 0.85), -4, "shore"),
       S("amb1/creak", [7, 16], (w) => w.harbor, -10, "ground"),
@@ -110,10 +112,10 @@ export class Ambience {
       S("amb1/frog", [2.5, 7], (w) => w.lagoon, -8, "ground"),
       S("amb1/lava", [3, 8], (w) => w.volcanic, -3, "field"),
       S("amb1/toad", [3, 9], (w) => w.lagoon, -10, "ground"),
-      // the working port: a ship's horn across the bay, crane chains, a forklift reversing in the yard
-      S("amb1/horn", [35, 80], (w) => w.harbor, 14, "far"), // a ship horn is LOUD: +14 before ~-28 dB of distance
+      // the working port: a ship's horn across the bay, crane chains, a forklift reversing in the yard (Kong Peel Harbor only)
+      S("amb1/horn", [35, 80], (w) => desert ? 0 : w.harbor, 14, "far"), // a ship horn is LOUD: +14 before ~-28 dB of distance
       S("amb1/chain", [9, 24], (w) => w.harbor, -12, "ground"),
-      S("amb1/beeper", [30, 70], (w) => w.harbor * 0.8, -18, "ground"),
+      S("amb1/beeper", [30, 70], (w) => desert ? 0 : w.harbor * 0.8, -18, "ground"),
       S("storm/thunder", [7, 18], (w) => w.storm, -2, "air"),
       // every place has its own discrete life
       // the town: sparrows in the eaves, doves on the roofs, awnings snapping, a shop sign swinging, market work, a bike bell
@@ -307,12 +309,13 @@ export class Ambience {
     const canopyP = poi(["canopy-line"], 0.5, 1.2);
     const canopyUp = canopyP * smooth(5, 15, p.height);
     const volcanic = Math.max(Math.min(1, p.cinder * 1.8), poi(["ripe-peak"], 0.3, 1.1) * 0.8);
-    const highWind = Math.max(smooth(28, 90, p.ground) * 0.9, p.rock * 0.8, poi(WINDY, 0.3, 1.1) * 0.7);
+    const desert = isSunburst();
+    const highWind = Math.max(smooth(28, 90, p.ground) * 0.9, p.rock * 0.8, poi(WINDY, 0.3, 1.1) * 0.7, desert ? 0.24 : 0);
     const jungleP = poi(JUNGLE, 0.5, 1.3);
     const town = poi(TOWN, 0.45, 1.1);
     const w: Weights = {
       ground, alt,
-      jungle: Math.max(Math.min(1, p.jungle * 1.25), jungleP * 0.95) * ground * (1 - harbor * 0.6) * (1 - cave) * (1 - 0.55 * canopyP - 0.35 * canopyUp) * (1 - 0.7 * swamp) * (1 - 0.6 * wreck) * (1 - 0.45 * poi(["cnvs-lab"], 0.35, 1.0)),
+      jungle: desert ? 0 : Math.max(Math.min(1, p.jungle * 1.25), jungleP * 0.95) * ground * (1 - harbor * 0.6) * (1 - cave) * (1 - 0.55 * canopyP - 0.35 * canopyUp) * (1 - 0.7 * swamp) * (1 - 0.6 * wreck) * (1 - 0.45 * poi(["cnvs-lab"], 0.35, 1.0)),
       swamp: swamp * ground * (1 - cave), cave: cave * ground, wreck: wreck * ground * (1 - cave),
       canopy: canopyP * ground * (1 - cave), canopyUp: canopyUp * ground,
       meadow: Math.min(1, p.open * 1.3) * ground * (1 - harbor * 0.8) * (1 - jungleP * 0.7) * (1 - town * 0.85) * (1 - cave) * (1 - 0.8 * swamp) * (1 - 0.8 * wreck) * (1 - 0.6 * canopyP),

@@ -19,4 +19,6 @@ export interface Box {
    *  axis (x, z) here. A tuk-tuk catching a tree off the nose slides off instead of stopping dead (shared/sim/vehicle.ts
    *  moveIn: the angle is taken from this axis, not from a box face); walls and rocks keep their grip */
   round?: [number, number];
+  /** true = vertical cylinder (radius = h[0], half-height = h[1]) instead of a box (domes, silos, tanks, round towers) */
+  cyl?: boolean;
 }

@@ -49,8 +49,9 @@ export const createMapImage: CreateMapImage = (terrain, sizePx): PaintedMap => {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
     g.drawImage(src, 0, 0, sizePx, sizePx); map.version++;
   };
-  const water: MapRenderWater = { river: FALLS.river, pool: FALLS.pool };
-  const url = uiAsset("map-render.webp");
+  const desert = isSunburst();
+  const water: MapRenderWater | null = desert ? null : { river: FALLS.river, pool: FALLS.pool };
+  const url = uiAsset(desert ? "maps/map-render-sunburst.webp" : "map-render.webp");
   const landRender = (seaCss: string | null) => { if (seaCss) map.seaCss = seaCss; rendered = true; map.version++; };
   /** the main-thread path (no worker / OffscreenCanvas / createImageBitmap, or the worker failed): decode with an
    *  <img> and paint here, as before the worker existed */
@@ -66,7 +67,7 @@ export const createMapImage: CreateMapImage = (terrain, sizePx): PaintedMap => {
   };
   // (perf: the 4096² render's decode and scale ran on the main thread in onload, ~0.7 s; a worker now decodes it with
   // createImageBitmap, paints the finished map on an OffscreenCanvas and hands back a map-sized bitmap to copy)
-  const renderReady = isSunburst() ? Promise.resolve() : new Promise<void>((resolve) => {
+  const renderReady = new Promise<void>((resolve) => {
     if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined") { renderHere(resolve); return; }
     try {
       const w = new Worker(new URL("./maprenderworker.ts", import.meta.url), { type: "module" });

@@ -1,5 +1,5 @@
 import { CONSUMABLES } from "../world/map";
-import { BOMB, SMOKE, GRAPPLE, WEAPON_DEFS, ACCEL, ADS_MOVE_MUL, CONSUMABLE_DEFS, COYOTE_S, CROUCH_SPEED, FALL_DMG_PER_MS, FALL_DMG_V, FRICTION, GLIDE_MIN_AGL, GRAVITY, REDEPLOY_MIN_CLEAR, CHUTE_CUT_HOLD_S, JUMP_BUFFER_S, JUMP_V, MAX_HP, MAX_SHIELD, PLAYER_H, PLAYER_R, SLOPE_LIMIT, SPRINT, STEP_H, SWAP_S, SWIM, SWIM_SPRINT, SWIM_SURFACE, SWIM_LEAVE, SWIM_FLOAT_Y, DIVE_MIN_DEPTH, UW_SPEED, UW_SPRINT, UW_VERT, UW_BUOY, DIVE_KICK, UW_RESP, BREATH_S, BREATH_REFILL_S, SWIM_DRAW_S, SWIM_GUN_HOLD_S, SWIM_TREAD, WALK, WATER_LEVEL, WEAPON_SLOTS, AIR_STEER, MANTLE_EXIT_V, MANTLE_FWD, MANTLE_MAX, MANTLE_MAX_S, MANTLE_MIN, MANTLE_REACH, MANTLE_UP, SWIM_MANTLE_MAX, SWIM_MANTLE_MIN, SLIDE_CD, SLIDE_DECEL, SLIDE_END_V, SLIDE_ENTRY, SLIDE_MAX_V, SLIDE_SLOPE, SLIDE_STEER, SLIDE_V } from "./const";
+import { BOMB, SMOKE, GRAPPLE, WEAPON_DEFS, ACCEL, ADS_MOVE_MUL, CONSUMABLE_DEFS, COYOTE_S, CROUCH_SPEED, FALL_DMG_PER_MS, FALL_DMG_V, FRICTION, GLIDE_MIN_AGL, GRAVITY, REDEPLOY_MIN_CLEAR, CHUTE_CUT_HOLD_S, JUMP_BUFFER_S, JUMP_V, MAX_HP, MAX_SHIELD, PLAYER_H, PLAYER_R, SLOPE_LIMIT, SPRINT, STEP_H, SWAP_S, SWIM, SWIM_SPRINT, SWIM_SURFACE, SWIM_LEAVE, SWIM_FLOAT_Y, DIVE_MIN_DEPTH, UW_SPEED, UW_SPRINT, UW_VERT, UW_BUOY, DIVE_KICK, UW_RESP, BREATH_S, BREATH_REFILL_S, SWIM_DRAW_S, SWIM_GUN_HOLD_S, SWIM_TREAD, WALK, WATER_LEVEL, WEAPON_SLOTS, AIR_STEER, MANTLE_EXIT_V, MANTLE_FWD, MANTLE_MAX, MANTLE_MAX_S, MANTLE_MIN, MANTLE_REACH, MANTLE_UP, SWIM_MANTLE_MAX, SWIM_MANTLE_MIN, SLIDE_CANCEL_MIN_S, SLIDE_CD, SLIDE_DECEL, SLIDE_END_V, SLIDE_ENTRY, SLIDE_MAX_V, SLIDE_SLOPE, SLIDE_STEER, SLIDE_V } from "./const";
 import { makeHit, slopeFeel, TERRAIN_FULL_NY, TERRAIN_SLIDE_NY, type StaticWorld } from "./world";
 import { V as VAULT, findVault, glassBody } from "./glass";
 import { stepZip, zipAttach } from "./zipline";
@@ -68,12 +68,17 @@ export function stepPlayer(p: Player, inp: Input, world: StaticWorld, dt: number
   // unstick (shared/sim/world.ts): ≥ 1 s pushing without progress in a pocket → glide out (≤ 0.15 m/tick)
   if (world.unstick(p, inp.mx, inp.mz, PLAYER_R, height(p), dt)) { stepHands(p, inp, dt, pressed); p.prevButtons = inp.buttons; return; }
   // ---- ground / air locomotion
-  const wantCrouch = (inp.buttons & B.CROUCH) !== 0;
+  // Warzone-style slide cancel: a fresh Sprint press mid-slide stands you straight back up into full sprint,
+  // and holding Sprint after standing up ignores leftover held Crouch until Crouch is freshly pressed again.
+  const sprintCancelSlide = p.mvT >= SLIDE_CANCEL_MIN_S && (pressed & B.SPRINT) !== 0 && !p.swim && canStand(p, world);
+  const leftoverCrouch = !p.crouch && (inp.buttons & B.SPRINT) !== 0 && (pressed & B.CROUCH) === 0;
+  const wantCrouch = !sprintCancelSlide && !leftoverCrouch && (inp.buttons & B.CROUCH) !== 0;
   // swimming: no crouch — the key dives (a press on the surface) and swims down (held under water)
   if (p.swim) p.crouch = false;
   else if (wantCrouch !== p.crouch) {
     if (wantCrouch || canStand(p, world)) p.crouch = wantCrouch;
   }
+  if (sprintCancelSlide && !p.crouch) p.mvT = 0;
   const h = height(p);
   const moving = inp.mx !== 0 || inp.mz !== 0;
   // aiming down sights (last tick's hands state — the client's replay restores it) or holding the
@@ -193,8 +198,12 @@ export function stepPlayer(p: Player, inp: Input, world: StaticWorld, dt: number
         if (moving && up > 0) { wx -= ux * up * (1 - SF[0]); wz -= uz * up * (1 - SF[0]); }
       }
     }
-    // on a slide slope the feet lose most of their grip: the slide builds to ~2.5 m/s instead of being walked off
-    const k = 1 - dmath.exp(-dt * (moving ? ACCEL / 4 : FRICTION) * (1 - 0.7 * slide));
+    // on a slide slope the feet lose most of their grip: the slide builds to ~2.5 m/s instead of being walked off.
+    // Smooth slide-cancel carryover: when standing up out of a slide (or landing a slide-jump) straight into sprint
+    // with speed above SPRINT, bleed the extra speed gently instead of slamming the brakes.
+    const carry = moving && p.sprint && slide === 0 && dmath.hypot(p.vx, p.vz) > speed + 0.15;
+    const rate = carry ? 4.5 : (moving ? ACCEL / 4 : FRICTION) * (1 - 0.7 * slide);
+    const k = 1 - dmath.exp(-dt * rate);
     p.vx += (wx - p.vx) * k; p.vz += (wz - p.vz) * k;
     p.coyote = COYOTE_S;
     if (slide > 0) { // slide down steep ground (the terrain normal here — world.G belongs to whoever the world solved last)

@@ -12,7 +12,7 @@ import type { Engine } from "../../client/src/engine/engine";
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera();
 const renderer = { domElement: { height: 360 }, getRenderTarget: () => null, setRenderTarget() {}, compileAsync: () => Promise.resolve() };
-const engine = { scene, camera, renderer, frames: 0, streaming: false, warmDraw() {}, cull: { enabled: false, minPx: 1, tanFor: () => 1 } } as unknown as Engine & { frames: number };
+const engine = { scene, camera, renderer, frames: 0, streaming: false, warmDraw() {}, addIdle(fn: () => boolean) { while (!fn()) { /* settle immediately */ } }, cull: { enabled: false, minPx: 1, tanFor: () => 1 } } as unknown as Engine & { frames: number };
 const far = new FarMerge(engine, true);
 
 const mat = new THREE.MeshStandardMaterial({ name: "plain" });

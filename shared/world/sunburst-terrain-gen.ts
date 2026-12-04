@@ -200,9 +200,9 @@ export function generateSunburstTerrain(): TerrainData {
         if (p.padY === null) continue;
         const d = dmath.hypot(x - p.x, z - p.z);
         if (d < p.pad + p.blend) {
-          // Keep Mirage Docks' ocean frontage submerged past its seawall edge (x > 665, z > 460)
-          if (p.id === "mirage-docks" && dMain < -4) continue;
-          const w = 1 - smoothstep(p.pad, p.pad + p.blend, d);
+          let w = 1 - smoothstep(p.pad, p.pad + p.blend, d);
+          // Smoothly taper Mirage Docks' pad into Mirage Bay so the shoreline slopes naturally instead of stepping abruptly
+          if (p.id === "mirage-docks") w *= smoothstep(-10, 16, dMain);
           h = h * (1 - w) + p.padY * w;
         }
       }
@@ -329,12 +329,37 @@ export function sunburstTerrainRocks(t: TerrainData): RockInstance[] {
       const rad = isSlope ? 3.2 + rng() * 4.2 : 1.8 + rng() * 2.8;
       if (blocked(px, pz, rad)) continue;
       const kind: RockInstance["kind"] = isSlope ? (rng() < 0.55 ? "block" : "slab") : (rng() < 0.25 ? "tor" : "boulder");
-      const sy = kind === "tor" ? rad * (1.5 + rng() * 0.8) : rad * (0.75 + rng() * 0.55);
-      out.push({
-        kind, v: Math.floor(rng() * 4), x: px, y: y + sy * 0.22, z: pz,
-        yaw: rng() * Math.PI * 2, sx: rad * 2, sy, sz: rad * (1.5 + rng() * 0.7),
-        tilt: kind === "boulder" ? (rng() - 0.5) * 0.25 : 0,
-      });
+      const baseSy = kind === "tor" ? rad * (1.5 + rng() * 0.8) : rad * (0.75 + rng() * 0.55);
+      const v = Math.floor(rng() * 4);
+      const yaw = rng() * Math.PI * 2;
+      const sx = rad * 2;
+      const sz = rad * (1.5 + rng() * 0.7);
+      const tilt = kind === "boulder" ? (rng() - 0.5) * 0.25 : 0;
+      // Anchor rock cleanly below the lowest terrain point across its footprint so steep desert slopes never expose
+      // floating corners or hollow undersides.
+      const cyaw = dmath.cos(yaw), syaw = dmath.sin(yaw);
+      let minG = y;
+      for (const ox of [-sx * 0.48, 0, sx * 0.48]) {
+        for (const oz of [-sz * 0.48, 0, sz * 0.48]) {
+          const gh = sampleH(px + ox * cyaw + oz * syaw, pz - ox * syaw + oz * cyaw);
+          if (gh < minG) minG = gh;
+        }
+      }
+      let cy = y + baseSy * 0.22;
+      let sy = baseSy;
+      if (kind === "block" || kind === "slab") {
+        // Extend stratified sandstone buttresses downward into the downhill slope while preserving their crest height
+        const topY = cy + baseSy * 0.5;
+        const botY = Math.min(cy - baseSy * 0.5, minG - 0.85);
+        sy = topY - botY;
+        cy = (topY + botY) * 0.5;
+      } else {
+        // Seat boulders & tors into the slope without stretching their silhouette
+        const targetBot = minG - 0.45;
+        const curBot = cy - baseSy * 0.5;
+        if (curBot > targetBot) cy -= (curBot - targetBot);
+      }
+      out.push({ kind, v, x: px, y: cy, z: pz, yaw, sx, sy, sz, tilt });
     }
   }
   return out;

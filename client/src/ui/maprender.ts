@@ -15,7 +15,7 @@ export interface MapRenderWater {
 
 /** draws `img` over the whole sizePx² map in `g`; returns the sea colour (CSS) beyond the rendered square, or null
  *  when the border could not be sampled (the caller keeps its painted sea colour) */
-export function paintRender(g: Ctx2D, img: Src, sizePx: number, half: number, water: MapRenderWater, scratch: (w: number, h: number) => HTMLCanvasElement | OffscreenCanvas): string | null {
+export function paintRender(g: Ctx2D, img: Src, sizePx: number, half: number, water: MapRenderWater | null, scratch: (w: number, h: number) => HTMLCanvasElement | OffscreenCanvas): string | null {
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
   g.drawImage(img, 0, 0, sizePx, sizePx);
   try {
@@ -33,7 +33,7 @@ export function paintRender(g: Ctx2D, img: Src, sizePx: number, half: number, wa
       const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(1, `rgba(${rgb},0)`);
       g.fillStyle = gr; g.fillRect(rx, ry, rw, rh);
     }
-    paintWater(g, sizePx, half, water);
+    if (water) paintWater(g, sizePx, half, water);
     return `rgb(${rgb})`;
   } catch {
     return null;

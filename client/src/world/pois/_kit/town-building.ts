@@ -294,8 +294,13 @@ function addBuildingFull(bins: TownBins, mats: TownMats, p: BuildingParts, o: Bu
         bins.woodDark.box(0.07, 0.14, slopeLen - 0.05, slope.clone().multiply(M(xx, -0.1, 0)), col("#6a4a2c"));
       }
       bins.wood.bbox(ridgeLen + 0.04, 0.2, 0.05, slope.clone().multiply(M(0, -0.09, sgn * (slopeLen / 2 - 0.02))), col(b.trim), 0.012);
+      if (shed) {
+        bins.wood.bbox(ridgeLen + 0.04, 0.2, 0.05, slope.clone().multiply(M(0, -0.09, -sgn * (slopeLen / 2 - 0.02))), col(b.trim), 0.012);
+      }
     }
-    if (!shed) {
+    if (shed) {
+      addShedWalls(wallBin, L, b, r, span, t, wallCol, wallFn);
+    } else {
       // ridge cap (half-round)
       const cap = new THREE.CylinderGeometry(0.16, 0.16, ridgeLen + 0.05, 10, 1, true, -Math.PI / 2, Math.PI);
       bins.tin.add(cap, L(0, r.y + r.rise + 0.06, 0, yawAxis, 0, Math.PI / 2), roofCol.clone().multiplyScalar(0.9), rust);
@@ -555,8 +560,13 @@ export function addBuildingLod1(bins: TownBins, p: BuildingParts, o: {
       const slope = L(lx, r.y + r.rise / 2 + 0.06, lz, yawAxis, sgn * ang);
       bins.tin.add(flatSheet(ridgeLen, slopeLen), slope, roofCol, rustFn(0.34, "#8a4a26", 1.1, b.z));
       bins.wood.box(ridgeLen + 0.04, 0.2, 0.05, slope.clone().multiply(M(0, -0.09, sgn * (slopeLen / 2 - 0.02))), col(b.trim));
+      if (shed) {
+        bins.wood.box(ridgeLen + 0.04, 0.2, 0.05, slope.clone().multiply(M(0, -0.09, -sgn * (slopeLen / 2 - 0.02))), col(b.trim));
+      }
     }
-    if (!shed) {
+    if (shed) {
+      addShedWalls(wallBin, L, b, r, span, p.t, wallCol, wallFn);
+    } else {
       bins.tin.add(new THREE.CylinderGeometry(0.16, 0.16, ridgeLen + 0.05, 6, 1, true, -Math.PI / 2, Math.PI), L(0, r.y + r.rise + 0.06, 0, yawAxis, 0, Math.PI / 2), roofCol.clone().multiplyScalar(0.9));
       for (const sgn of [1, -1]) {
         const gw = alongX ? b.d : b.w, lx = alongX ? sgn * (b.w / 2 - p.t / 2) : 0, lz = alongX ? 0 : sgn * (b.d / 2 - p.t / 2);
@@ -984,6 +994,54 @@ function wedgeGeo(w: number, rise: number, t: number): THREE.BufferGeometry {
   const uv = g.attributes.uv as THREE.BufferAttribute, pos = g.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getY(i));
   return g;
+}
+/** trapezoidal wall prism: base w along x (-w/2 high h0 -> +w/2 low h1), extruded depth d along z */
+function shedWedgeGeo(w: number, h0: number, h1: number, d: number): THREE.BufferGeometry {
+  const s = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(w / 2, h1), new THREE.Vector2(-w / 2, h0)]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+  g.translate(0, 0, -d / 2);
+  g.computeVertexNormals();
+  const uv = g.attributes.uv as THREE.BufferAttribute, pos = g.attributes.position as THREE.BufferAttribute, nor = g.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, Math.abs(nor.getZ(i)) > 0.5 ? pos.getX(i) : pos.getZ(i), pos.getY(i));
+  }
+  return g;
+}
+/** Close the sloped side triangles, tall high-side clerestory wall, and low-side eave frieze under a shed roof. */
+function addShedWalls(
+  wallBin: GeoBin,
+  L: (lx: number, ly: number, lz: number, yaw?: number, pitch?: number, roll?: number) => THREE.Matrix4,
+  b: TownBuilding,
+  r: BuildingParts["roof"],
+  span: number,
+  t: number,
+  wallCol: THREE.Color,
+  wallFn: ColorFn,
+) {
+  const alongX = r.axis === "x";
+  const gw = alongX ? b.d : b.w;
+  const gl = alongX ? b.w : b.d;
+  const gy = alongX ? -Math.PI / 2 : 0;
+  // Underside of the shed roof sheet above r.y at coordinate u across the slope (u = -span/2 high -> +span/2 low)
+  const hAt = (u: number) => Math.max(0.02, r.rise * (0.5 - u / span) - 0.03);
+  const hHigh = hAt(-gw / 2), hHighIn = hAt(-gw / 2 + t);
+  const hLowIn = hAt(gw / 2 - t), hLow = hAt(gw / 2);
+  // Both side walls (trapezoids running from -gw/2 high to +gw/2 low)
+  const sideGeo = shedWedgeGeo(gw, hHigh, hLow, t);
+  for (const sgn of [1, -1]) {
+    const lx = alongX ? sgn * (b.w / 2 - t / 2) : 0;
+    const lz = alongX ? 0 : sgn * (b.d / 2 - t / 2);
+    wallBin.add(sideGeo, L(lx, r.y, lz, gy), wallCol, wallFn);
+  }
+  // High-side clerestory wall (roof-matched top slope, fitted cleanly between the two side trapezoids)
+  const innerLen = Math.max(0.1, gl - 2 * t);
+  const uHigh = -gw / 2 + t / 2;
+  wallBin.add(shedWedgeGeo(t, hHigh, hHighIn, innerLen), L(alongX ? 0 : uHigh, r.y, alongX ? uHigh : 0, gy), wallCol, wallFn);
+  // Low-side frieze wall (closes any daylight gap between the low wall top and the sloped roof underside)
+  if (hLowIn > 0.04) {
+    const uLow = gw / 2 - t / 2;
+    wallBin.add(shedWedgeGeo(t, hLowIn, hLow, innerLen), L(alongX ? 0 : uLow, r.y, alongX ? uLow : 0, gy), wallCol, wallFn);
+  }
 }
 /** striped fabric in the XZ plane (w along x, d along z), v pinned inside a stripe-atlas row; `sag` bows the middle */
 export function stripeQuad(w: number, d: number, row: number, sag = 0): THREE.BufferGeometry {

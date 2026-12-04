@@ -1,0 +1,5 @@
+{
+  "source": "Baked by tools/world/bake-far-sunburst.mts from this repository's own Sunburst Canyon POI definitions (shared/pois/sunburst/index.ts): merged, simplified geometry with each desert material's colour baked into vertex colours.",
+  "licence": "MIT (the project's own work, see LICENSE)",
+  "regenerate": "npx tsx tools/world/bake-far-sunburst.mts"
+}

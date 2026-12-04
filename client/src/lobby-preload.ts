@@ -61,6 +61,23 @@ export async function startLobbyPreload(
     import("./engine/ktx2-tex").then((m) => m.warmKtx2Manifest()),
   ]))) return;
   if (isSunburst()) {
+    await idleGap(80);
+    await runStage("sunburst", async () => {
+      const files: Array<[string, boolean]> = [
+        ["hieroglyph.webp", true], ["hieroglyph-n.webp", false],
+        ["adobe.webp", true], ["adobe-n.webp", false],
+        ["awning.webp", true], ["solar-panel.webp", true],
+        ["metal-desert.webp", true], ["metal-desert-n.webp", false],
+        ["timber-desert.webp", true], ["timber-desert-n.webp", false],
+      ];
+      for (let i = 0; i < files.length; i += 4) {
+        if (inMatch()) return;
+        await Promise.all(files.slice(i, i + 4).map(([f, srgb]) =>
+          engine.assets.texture(`assets/pois/sunburst/${f}`, { srgb, repeat: true, aniso: true })
+        ));
+        await engine.afterPaint();
+      }
+    });
     state.stage = "done";
     state.done = true;
     state.totalMs = Math.round(performance.now() - tAll);

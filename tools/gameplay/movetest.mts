@@ -130,6 +130,35 @@ const open = new StaticWorld(FLAT, [] as never);
   check("downhill slide keeps going", vd > 8, `1.2 s into a 15° downhill slide: ${vd.toFixed(2)} m/s`);
   check("uphill slide dies early", upEnd > 0 && upEnd < 0.8, `uphill slide lasted ${upEnd.toFixed(2)} s`);
 }
+{
+  // slide-cancel via Sprint tap mid-slide (Warzone style): stands up cleanly into sprint with smooth momentum carryover
+  const r = run(open, 0, 0, 2.0, (t, inp) => {
+    inp.mz = 1;
+    // Sprint 0..1.0 s -> Crouch (slide) 1.0..1.20 s (no sprint held) -> tap Sprint at 1.20 s while Crouch still held
+    if (t < 1.0) inp.buttons = B.SPRINT;
+    else if (t < 1.2) inp.buttons = B.CROUCH;
+    else inp.buttons = B.CROUCH | B.SPRINT;
+  });
+  const sAfter = r.trace[Math.round(1.25 / DT)];
+  check("sprint-tap slide-cancel stands up cleanly", sAfter.mvT === 0 && sAfter.v > C.SPRINT + 0.25, `at 1.25 s mvT=${sAfter.mvT.toFixed(2)} v=${sAfter.v.toFixed(2)} m/s`);
+}
+{
+  // slide-cancel via Crouch release + shorter SLIDE_CD: chains a 2nd slide right after SLIDE_CD (~0.70 s)
+  const r = run(open, 0, 0, 2.4, (t, inp) => {
+    inp.mz = 1;
+    const c1 = t >= 1.0 && t < 1.2;
+    const c2 = t >= 1.7 && t < 1.9;
+    inp.buttons = B.SPRINT | (c1 || c2 ? B.CROUCH : 0);
+  });
+  const mid = r.trace[Math.round(1.28 / DT)];
+  const second = r.trace[Math.round(1.74 / DT)];
+  check("crouch-release slide-cancel keeps sprint carry", mid.mvT === 0 && mid.v > C.SPRINT + 0.3, `carry v=${mid.v.toFixed(2)} m/s (sprint ${C.SPRINT})`);
+  check("shorter slide cooldown chains at 0.7 s", second.mvT > 0 && second.v > 8.8, `2nd slide v=${second.v.toFixed(2)} m/s mvT=${second.mvT.toFixed(2)}`);
+}
+{
+  // faster weapon swap (SWAP_S = 0.22 s)
+  check("faster weapon swap timing", C.SWAP_S <= 0.24 && C.SWAP_S >= 0.18, `SWAP_S=${C.SWAP_S} s`);
+}
 
 // ---------------------------------------------------------------- air control + jump arc
 {

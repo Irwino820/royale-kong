@@ -1,6 +1,7 @@
 // Registry order = build order. atmos first (lights, environment), then ground, water, plants, POIs, then
 // actors/weapons showcase. Each entry is a dynamic import so one area's broken file cannot take the others down.
 // The boot (main.ts) starts EVERY import at once (network + parse overlap the CPU builds) and builds in this order.
+import "./active-map";
 import type { WorldModule } from "./module";
 import type { PoiId } from "../../../shared/world/map";
 import { isSunburst, SUNBURST_POIS } from "../../../shared/world/maps";

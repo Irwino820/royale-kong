@@ -330,6 +330,16 @@
     var q = new URLSearchParams(location.search), el = document.getElementById("kr-loading");
     var demo = q.get("view") === "ui-04-loading", devHold = q.has("loadinghold");
     if (!demo && (q.has("view") || q.has("cam") || q.has("shot"))) { el.remove(); return; }
+    // Map-aware boot backdrop & copy when launching directly into Sunburst Canyon
+    try {
+      var ar = (q.get("arena") || localStorage.getItem("kr-map") || "").toLowerCase();
+      if (ar === "sunburst" || ar === "sunburst-canyon" || ar === "desert" || ar === "canyon") {
+        var bgEl = el.querySelector(".bg"), hl = el.querySelector(".headline"), st0 = el.querySelector(".stage");
+        if (bgEl) bgEl.style.backgroundImage = "url('/assets/ui/maps/keyart-sunburst.webp')";
+        if (hl) hl.textContent = "The canyon awaits.";
+        if (st0) st0.textContent = "Loading the canyon";
+      }
+    } catch (e) { /* private mode */ }
     // (preload both faces of the game's canvas lettering)
     try { document.fonts.load("900 1em 'KR Block'"); document.fonts.load("800 1em 'Barlow Condensed'"); } catch (e) { /* no FontFaceSet */ }
     function $(s) { return el.querySelector(s); }

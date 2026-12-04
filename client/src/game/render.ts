@@ -1660,7 +1660,8 @@ export class GameRender implements EventSink {
     else if (p.spinT < 0.35 && this.prevSpinT >= 0.35 && !(this.cm.cur.buttons & B.FIRE)) this.sfx("gun:spindown", { volume: 0.65 });
     this.prevSpinT = p.spinT;
     // (treading water with the gun up: no walk bob, no airborne sag — the camera rides the water instead)
-    this.kits.viewModel.update(dt, casterHands ?? { speed: p.st === PS.Ride || p.swim ? 0 : Math.hypot(p.vx, p.vz), grounded: p.grounded || p.swim, sprint: p.sprint && !p.swim, crouch: p.crouch, lookDX: this.input.dx, lookDY: this.input.dy });
+    const sliding = p.st === PS.Ground && p.mvT > 0 && p.grounded && !p.swim;
+    this.kits.viewModel.update(dt, casterHands ?? { speed: p.st === PS.Ride || p.swim ? 0 : Math.hypot(p.vx, p.vz), grounded: p.grounded || p.swim, sprint: p.sprint && !p.swim, crouch: p.crouch, slide: sliding, lookDX: this.input.dx, lookDY: this.input.dy });
     // my swim strokes: the sound + splash on the swim hands' beat
     { const vm = this.kits.viewModel as ViewModel & Partial<AirHands>, ev = vm.swimEvt?.() ?? 0;
       if (ev !== this.swimEvtSeen) { this.swimEvtSeen = ev; if (swimHands) this.swimStroke(p.x, p.y, p.z, this.input.yaw, vm.swimEvtKind?.() ?? 0, ev, true); } }
@@ -1700,8 +1701,12 @@ export class GameRender implements EventSink {
     }
     // climbing: a rung under hand / foot every ~0.34 m
     if (p.st === PS.Climb && Math.abs(p.y - this.rungY) > 0.34) { this.rungY = p.y; this.sfx("climb:rung", { volume: 0.75 }); }
-    // crouch-slide start
-    if (p.st === PS.Ground && p.mvT > 0 && this.lastMvT <= 0) { this.sfx("slide", { volume: 0.9 }); this.addTrauma(0.06); }
+    // crouch-slide start + dust/sand kick
+    if (p.st === PS.Ground && p.mvT > 0 && this.lastMvT <= 0) {
+      this.sfx("slide", { volume: 0.9 }); this.addTrauma(0.06);
+      const surf = surfaceAt(this.engine.terrain, p.surf, p.x, p.z);
+      this.kits.fx.puff(V3.set(p.x, p.y + 0.08, p.z), surf === "sand" ? "sand" : "dust");
+    }
     this.lastMvT = p.st === PS.Ground ? p.mvT : 0;
     if (p.grounded && !this.wasGrounded && p.st === PS.Ground) { this.landDip = Math.max(this.landDip, 0.05); this.sfx("land", { volume: 0.45 }); }
     if (!p.grounded && this.wasGrounded && p.vy > 3) this.sfx("jump", { volume: 0.5 });
@@ -1932,7 +1937,7 @@ export class GameRender implements EventSink {
     const dip = this.landDip > 0 && performance.now() - this.airAt > 250 ? Math.sin(Math.min(1, this.landDip / 0.12) * Math.PI) * 0.09 : 0;
     // a window vault ducks at once: at the 14/s rate the eye was still ~1.5 m up as the glide
     // began and passed through the wall over the window
-    this.eyeSmooth += (eye - this.eyeSmooth) * Math.min(1, dt * (p.st === PS.Mantle && p.crouch ? 45 : 14));
+    this.eyeSmooth += (eye - this.eyeSmooth) * Math.min(1, dt * (p.st === PS.Mantle && p.crouch ? 45 : eye > this.eyeSmooth ? 22 : 14));
     // stairs, ledges and bumpy ground read as a smooth ramp: on foot, the eye trails the body's height changes (a step
     // snaps the body up to STEP_H in one tick) on a critically damped spring (exact step: stable at any dt), settling
     // in ~0.2 s. In the air it lets go at once.

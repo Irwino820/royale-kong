@@ -44,7 +44,7 @@ export function worldHash(terrainHash: number, boxes: Box[]): number {
     mix(q(b.c[0])); mix(q(b.c[1])); mix(q(b.c[2])); mix(q(b.h[0])); mix(q(b.h[1])); mix(q(b.h[2]));
     mix(q(b.yaw ?? 0)); mix(q(b.pitch ?? 0));
     let s = 0; if (b.surf) for (let i = 0; i < b.surf.length; i++) s = (s * 31 + b.surf.charCodeAt(i)) | 0;
-    mix(s ^ (b.noShoot ? 0x100000 : 0) ^ (b.noWalk ? 0x200000 : 0) ^ (b.noDrive ? 0x400000 : 0) ^ (b.round ? 0x800000 : 0));
+    mix(s ^ (b.noShoot ? 0x100000 : 0) ^ (b.noWalk ? 0x200000 : 0) ^ (b.noDrive ? 0x400000 : 0) ^ (b.round ? 0x800000 : 0) ^ (b.cyl ? 0x1000000 : 0));
     if (b.round) { mix(q(b.round[0])); mix(q(b.round[1])); }
   }
   return h >>> 0;

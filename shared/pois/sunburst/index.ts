@@ -125,7 +125,7 @@ class PoiBuilder {
           : [[-0.25, 0.25, 0.78], [0.18, 0.18, 0.42]];
         for (const [cy, hh, rf] of tiers) {
           const r = rx * rf, h2 = p.h * hh;
-          this.colliders.push({ c: [x, y + p.h * cy, z], h: [r, h2, r], round: [r, h2], surf });
+          this.colliders.push({ c: [x, y + p.h * cy, z], h: [r, h2, r], cyl: true, surf });
         }
         return;
       }
@@ -138,7 +138,9 @@ class PoiBuilder {
       if (p.yaw) b.yaw = -p.yaw;
       if (p.pitch) b.pitch = p.pitch;
       if (p.noShoot || surf === "glass") b.noShoot = true;
-      if (shape === "cyl") b.round = [p.w * 0.5, p.h * 0.5];
+      if ((shape === "cyl" || shape === "sphere") && !p.pitch && !p.roll && Math.abs(p.w - p.d) < 0.05) {
+        b.cyl = true;
+      }
       this.colliders.push(b);
     }
   }
@@ -941,13 +943,13 @@ function buildRedrockCanyon(): SunburstPoiData {
   // Sculpted Thermal Updraft Geyser Vent with industrial steam collector pipes & warning beacons!
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    B.add({ mat: "redrock", lx: dmath.cos(a) * 8.4, ly: 7.0, lz: dmath.sin(a) * 8.4, w: 3.2, h: 2.6, d: 2.5, yaw: -a });
+    B.add({ mat: "redrock", lx: dmath.cos(a) * 8.4, ly: 6.8, lz: dmath.sin(a) * 8.4, w: 3.2, h: 3.0, d: 2.5, yaw: -a });
     if (i % 2 === 0) {
-      B.add({ shape: "cyl", mat: "iron", lx: dmath.cos(a) * 10.6, ly: 7.2, lz: dmath.sin(a) * 10.6, w: 0.32, h: 1.5, d: 0.32, collide: false });
+      B.add({ shape: "cyl", mat: "iron", lx: dmath.cos(a) * 10.6, ly: 6.75, lz: dmath.sin(a) * 10.6, w: 0.32, h: 2.4, d: 0.32, collide: false });
       B.add({ shape: "sphere", mat: "glow", lx: dmath.cos(a) * 10.6, ly: 8.1, lz: dmath.sin(a) * 10.6, w: 0.36, h: 0.36, d: 0.36, collide: false });
     }
   }
-  B.add({ shape: "cyl", mat: "glow", lx: 0, ly: 6.1, lz: 0, w: 9.8, h: 0.4, d: 9.8, collide: false });
+  B.add({ shape: "cyl", mat: "glow", lx: 0, ly: 5.85, lz: 0, w: 9.8, h: 0.9, d: 9.8, collide: false });
   B.add({ shape: "torus", mat: "copper", lx: 0, ly: 6.45, lz: 0, w: 11.4, h: 0.65, d: 11.4, collide: false });
 
   // High-Altitude Timber Mining Trestle Bridge spanning rim-to-rim across the gorge (y = 19.6 m, lz = -59..+77, plugging straight into both ~20 m canyon rims!)
@@ -1406,7 +1408,7 @@ function buildMirageDocks(): SunburstPoiData {
   B.add({ mat: "timber", lx: 4, ly: 1.2, lz: 60, w: 7.8, h: 0.48, d: 68 });
   B.add({ mat: "timber", lx: 30, ly: 1.2, lz: 60, w: 7.8, h: 0.48, d: 68 });
   for (const pz of [36, 52, 68, 84, 92]) for (const px of [0.6, 7.4, 26.6, 33.4]) {
-    B.add({ shape: "cyl", mat: "darkwood", lx: px, ly: -3.2, lz: pz, w: 0.72, h: 9.8, d: 0.72 });
+    B.add({ shape: "cyl", mat: "darkwood", lx: px, ly: -9.55, lz: pz, w: 0.72, h: 22.5, d: 0.72 });
     if (pz === 52 || pz === 84) {
       B.add({ shape: "cyl", mat: "iron", lx: px, ly: 1.85, lz: pz, w: 0.42, h: 0.5, d: 0.42, collide: false });
     }
@@ -1741,8 +1743,8 @@ function buildBoneRidge(): SunburstPoiData {
   B.pipe(41, 7.0, 24, 39.2, 3.8, 8, 0.45, "copper");
 
   // Portable Diesel Camp Generator (+23, -8) feeding copper power conduit to the East Gantry!
-  B.add({ mat: "gold", lx: 23, ly: 0.95, lz: -8, w: 2.2, h: 1.5, d: 3.2 });
-  B.add({ mat: "iron", lx: 23, ly: 1.85, lz: -8, w: 1.8, h: 0.35, d: 2.6, collide: false });
+  B.add({ mat: "gold", lx: 23, ly: 0.75, lz: -8, w: 2.2, h: 1.5, d: 3.2 });
+  B.add({ mat: "iron", lx: 23, ly: 1.65, lz: -8, w: 1.8, h: 0.35, d: 2.6, collide: false });
   B.pipe(22, 0.6, -8, 17, 4.0, -14, 0.25, "copper");
 
   // ── 4. THREE FURNISHED EXPEDITION BUILDINGS + FOUR SORTING TENTS + CAMP PROPS ──────────────────────────

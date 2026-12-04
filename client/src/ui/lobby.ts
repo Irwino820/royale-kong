@@ -108,7 +108,7 @@ export function createLobby(actions: LobbyActions): LobbyScreen {
   btnMusic.type = "button";
   btnMusic.innerHTML = `${ICON.music.replace("tn-play-ico", "tn-play-ico tn-m-on")}${ICON.musicOff.replace("tn-play-ico", "tn-play-ico tn-m-off")}<span></span>`;
   const btnMusicTxt = btnMusic.lastElementChild as HTMLElement;
-  let lastMusicVol = Math.max(0.25, preferences.value.music || 0.75);
+  let lastMusicVol = Math.max(0.25, preferences.value.music || 0.55);
   let lastMusicOn: boolean | null = null;
   const paintMusic = () => {
     const on = preferences.value.music > 0.001;
